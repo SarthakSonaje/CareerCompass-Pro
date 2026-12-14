@@ -7,6 +7,7 @@ import altair as alt
 from careers import SKILLS, PROFILES, FIELDS
 from report_pdf import make_pdf
 from career_details import DETAILS
+from learning_plan import build_plan, plan_pdf
 BASE=Path(__file__).resolve().parent
 LABELS=sorted(PROFILES)
 
@@ -244,19 +245,33 @@ def main():
         st.caption('Each useful point contributes equally to coverage; largest remaining gaps break ties. The optimizer does not maximize KNN votes.')
     elif page=='Learning roadmap':
         c=st.selectbox('Target career',LABELS,index=LABELS.index(best),key='road_target'); priority=[s for s,g in gaps(x,c) if g][:3]
-        tasks = ['Study fundamentals: '+(', '.join(priority) or 'review core skills'), PROFILES[c][1], DETAILS[c][3]+'; document your work and reassess.']
-        completed = sum(bool(st.session_state.get(f'done_{c}_{i}',False)) for i in range(1,4))
+        minutes=st.select_slider('Daily study time (minutes)',options=[30,45,60,90,120],value=60,key='plan_minutes')
+        weeks=build_plan(c,priority,DETAILS[c][3])
+        progress=st.session_state.setdefault('daily_plan_progress',{})
+        done=progress.setdefault(c,set())
         with st.container(border=True):
             st.badge('90-DAY PLAN',color='blue')
             st.subheader(c)
-            st.progress(completed/3,text=f'{completed} of 3 milestones completed')
-            st.caption('Suggested learning milestones, not a guarantee of job readiness.')
-        for col,i,title,task in zip(st.columns(3),range(1,4),['Foundations','Practice','Portfolio'],tasks):
-            with col.container(border=True):
-                st.badge(f'MONTH {i:02}',color='blue')
-                st.subheader(title)
-                st.write(task)
-                st.checkbox('Mark complete',value=st.session_state.get(f'done_{c}_{i}',False),key=f'road_{c}_{i}',on_change=save_milestone,args=(c,i))
+            a,b,d=st.columns(3)
+            a.metric('Days completed',f'{len(done)}/90'); b.metric('Days remaining',90-len(done)); d.metric('Study hours planned',f'{90*minutes/60:g}')
+            st.progress(len(done)/90)
+            st.write('Priority skills: '+(', '.join(priority) or 'Core skill review'))
+            st.caption('Progress is saved for this session only. Suggested learning activities are not a professional qualification.')
+        st.download_button('Download / print 90-day plan (PDF)',plan_pdf(c,weeks,done,minutes),file_name='CareerCompass_90_day_plan.pdf',mime='application/pdf',type='primary')
+        st.caption('Open the downloaded PDF and press Ctrl+P to print.')
+        phase=st.radio('Learning phase',['Days 1–28 · Foundations','Days 29–56 · Practice','Days 57–90 · Portfolio'],horizontal=True,key='plan_phase')
+        start,end={'Days 1–28 · Foundations':(0,4),'Days 29–56 · Practice':(4,8),'Days 57–90 · Portfolio':(8,13)}[phase]
+        for i in range(start,end):
+            topic,tasks=weeks[i]; count=sum(i*7+j+1 in done for j in range(len(tasks)))
+            with st.expander(f'Week {i+1} | {topic} | {count}/{len(tasks)} completed',expanded=i==start):
+                for j,task in enumerate(tasks):
+                    day=i*7+j+1; key=f'daily_{c}_{day}'
+                    def update_day(day=day,key=key,done=done):
+                        if st.session_state[key]: done.add(day)
+                        else: done.discard(day)
+                    st.checkbox(f'Day {day} · {task}',value=day in done,key=key,on_change=update_day)
+                st.progress(count/len(tasks))
+                st.caption('Daily routine: study, practice and write a short reflection within your selected time budget.')
         st.subheader('Make your plan more personal')
         left,right=st.columns(2)
         with left.container(border=True):
