@@ -115,6 +115,7 @@ def main():
         theme=st.segmented_control('Appearance',['Dark','Light'],default='Dark',key='theme_choice',label_visibility='collapsed') or 'Dark'
     st.caption('CAREERCOMPASS / '+group.upper())
     bg,panel,fg,accent,muted,border = {'Dark':('#101827','#19263a','#edf4ff','#2563eb','#b6c6dc','#34465e'),'Light':('#f3f6fc','#ffffff','#14243a','#175ac6','#52657d','#d6e0ee')}[theme]
+    soft = '#e8f1ff' if theme == 'Light' else '#24364e'
     st.markdown(f'''<style>
     :root {{color-scheme:{theme.lower()};}}
     .stApp, [data-testid="stAppViewContainer"] {{background:{bg};color:{fg};}}
@@ -145,6 +146,31 @@ def main():
     .stApp [data-testid="stSegmentedControl"] button[aria-pressed="true"] {{background:{accent};color:white;}}
     .stApp [data-testid="stSegmentedControl"] button[aria-pressed="true"] p {{color:white;}}
     .block-container {{max-width:1120px;padding-top:5.5rem;padding-bottom:3rem;}}
+
+    /* Override native widget surfaces as well as their nested BaseWeb elements. */
+    .stApp [data-baseweb="input"], .stApp [data-baseweb="input"] > div,
+    .stApp [data-baseweb="base-input"], .stApp [data-baseweb="base-input"] > div,
+    .stApp [data-baseweb="textarea"], .stApp [data-baseweb="textarea"] > div,
+    .stApp [data-baseweb="select"] > div, .stApp [data-baseweb="select"] > div > div,
+    .stApp input:not([type="checkbox"]):not([type="radio"]), .stApp textarea,
+    [data-baseweb="popover"] [role="listbox"], [data-baseweb="menu"],
+    [data-baseweb="popover"] [role="option"] {{background-color:{panel} !important;color:{fg} !important;border-color:{border} !important;}}
+    .stApp [data-baseweb="select"] svg, .stApp [data-baseweb="input"] svg {{color:{fg} !important;fill:currentColor !important;}}
+    .stApp input::placeholder,.stApp textarea::placeholder {{color:{muted} !important;opacity:1;}}
+    [data-baseweb="popover"] [role="option"]:hover, [data-baseweb="popover"] [aria-selected="true"] {{background-color:{soft} !important;color:{fg} !important;}}
+    .stApp [data-testid="stSegmentedControl"] button, .stApp [data-baseweb="button-group"] button,
+    .stApp button[kind*="segmented"], .stApp button[kind*="Segmented"] {{background:{panel} !important;color:{fg} !important;border-color:{border} !important;}}
+    .stApp [data-testid="stSegmentedControl"] button[aria-pressed="true"], .stApp [data-baseweb="button-group"] button[aria-pressed="true"], .stApp button[kind*="Active"][kind*="segmented"] {{background:{accent} !important;color:white !important;}}
+    .stApp [data-testid="stSegmentedControl"] button p, .stApp [data-baseweb="button-group"] button p {{color:inherit !important;}}
+    .stApp [data-testid="stAlert"], .stApp [data-testid="stAlert"] [data-baseweb="notification"], .stApp [data-testid="stAlert"] [role="alert"] {{background:{soft} !important;color:{fg} !important;border-radius:10px;}}
+    .stApp [data-testid="stAlert"] p, .stApp [data-testid="stAlert"] svg {{color:{fg} !important;}}
+    .stApp [data-testid="stBadge"], .stApp [data-testid="stBadge"] > span {{background:{soft} !important;color:{fg} !important;}}
+    .stApp [data-testid="stProgress"] [role="progressbar"] > div {{background-color:{border} !important;}}
+    .stApp [data-testid="stProgress"] [role="progressbar"] > div > div {{background-color:{accent} !important;}}
+    .stApp [data-testid="stCheckbox"] label > span:first-child {{background-color:{panel};border-color:{muted};}}
+    .stApp [data-testid="stCheckbox"] label:has(input:checked) > span:first-child {{background-color:{accent};}}
+    .stApp [data-testid="stSidebarCollapseButton"] svg, .stApp [data-testid="stSidebarCollapsedControl"] svg, [data-testid="stSidebarCollapsedControl"] svg {{color:{fg} !important;fill:currentColor !important;}}
+    [data-testid="stAppViewerBadge"], [data-testid="stAppViewerBadgeContainer"], [data-testid="stManageAppButton"], [data-testid="stManageApp"], [class*="viewerBadge"], [class*="manageApp"], button[aria-label="Manage app"], button[title="Manage app"] {{display:none !important;}}
     </style>''',unsafe_allow_html=True)
     k, weighted = 25, True
     x=st.session_state.skills; ranked=predict(x,train,k,weighted); best=ranked[0][0]
