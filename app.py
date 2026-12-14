@@ -95,7 +95,7 @@ def show_details(c):
     st.caption('Pathways vary by employer and jurisdiction; verify formal qualifications independently.')
 
 def main():
-    st.set_page_config(page_title='CareerCompass | Career guidance',page_icon='🧭',layout='wide')
+    st.set_page_config(page_title='CareerCompass | Career guidance',page_icon='🧭',layout='wide',initial_sidebar_state='expanded')
     train,test=load()
     st.session_state.setdefault('skills',[5]*len(SKILLS))
     st.session_state.setdefault('history',[])
@@ -111,11 +111,12 @@ def main():
     st.sidebar.divider()
     if st.session_state.history:
         st.sidebar.success('Assessment complete')
-    heading, appearance = st.columns([4,1])
+    with st.container(key='page_top'):
+        heading, appearance = st.columns([3,2],vertical_alignment='center')
     with heading:
         st.caption('CAREERCOMPASS / '+group.upper())
     with appearance:
-        theme=st.segmented_control('Appearance',['Dark','Light'],default='Dark',key='theme_choice',label_visibility='collapsed') or 'Dark'
+        theme=st.segmented_control('Appearance',['Dark','Light'],default='Dark',key='theme_choice',label_visibility='visible') or 'Dark'
     bg,panel,fg,accent,muted,border = {'Dark':('#101827','#19263a','#edf4ff','#2563eb','#b6c6dc','#34465e'),'Light':('#f3f6fc','#ffffff','#14243a','#175ac6','#52657d','#d6e0ee')}[theme]
     st.markdown(f'''<style>
     :root {{color-scheme:{theme.lower()};}}
@@ -130,13 +131,28 @@ def main():
     .stApp button[kind^="secondary"] p {{color:{fg};}}
     .stApp [data-baseweb="input"], .stApp [data-baseweb="select"] > div, .stApp [data-baseweb="textarea"] {{background:{panel};color:{fg};border-color:{border};}}
     .stApp input {{color:{fg};}}
-    [data-testid="stToolbar"], [data-testid="stDecoration"], #MainMenu, footer {{visibility:hidden;}}
+    /* Preserve Streamlit's native sidebar open/close controls. */
+    [data-testid="stToolbarActions"], [data-testid="stDecoration"], #MainMenu, footer {{visibility:hidden;}}
+    [data-testid="stSidebarCollapsedControl"], [data-testid="stSidebarCollapseButton"], [data-testid="collapsedControl"] {{visibility:visible !important; color:{fg} !important;}}
+    [data-testid="stSidebarCollapsedControl"] button, [data-testid="stSidebarCollapseButton"] button, [data-testid="collapsedControl"] button {{color:{fg} !important; background:{panel} !important; border:1px solid {border};}}
+    [data-testid="stHeader"] {{z-index:100;}}
+    .st-key-page_top {{padding-bottom:0.8rem;}}
+    /* Equal-height cards within each horizontal row, with aligned actions. */
+    .stHorizontalBlock {{align-items:stretch;}}
+    .stHorizontalBlock > [data-testid="stColumn"] {{display:flex; flex-direction:column;}}
+    .stHorizontalBlock > [data-testid="stColumn"] > [data-testid="stVerticalBlock"] {{flex:1;}}
+    .stHorizontalBlock > [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stVerticalBlockBorderWrapper"] {{flex:1;}}
+    .stHorizontalBlock > [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stVerticalBlockBorderWrapper"] > div {{height:100%;}}
+    .st-key-home_cards [data-testid="stButton"], .st-key-field_cards [data-testid="stButton"] {{margin-top:auto;}}
+    [class*="st-key-card_"] > [data-testid="stVerticalBlock"] {{height:100%;}}
+    [class*="st-key-card_"] [data-testid="stButton"] {{margin-top:auto;}}
+
     [data-testid="stSidebar"] button {{text-align:left;min-height:46px;}}
     [data-testid="stSidebar"] button > div {{justify-content:flex-start;}}
     .stApp [data-testid="stSegmentedControl"] button {{background:{panel};color:{fg};border-color:{border};}}
     .stApp [data-testid="stSegmentedControl"] button[aria-pressed="true"] {{background:{accent};color:white;}}
     .stApp [data-testid="stSegmentedControl"] button[aria-pressed="true"] p {{color:white;}}
-    .block-container {{max-width:1120px;padding-top:2.5rem;padding-bottom:3rem;}}
+    .block-container {{max-width:1120px;padding-top:5.5rem;padding-bottom:3rem;}}
     </style>''',unsafe_allow_html=True)
     k, weighted = 25, True
     x=st.session_state.skills; ranked=predict(x,train,k,weighted); best=ranked[0][0]
@@ -162,7 +178,7 @@ def main():
         st.divider()
         st.subheader('How it works')
         for col,(num,title,desc) in zip(st.columns(3),[(1,'Assess your skills','Rate your skills at your own pace.'),(2,'Discover careers','Explore your top matches and the reasons behind them.'),(3,'Build your plan','Identify skill gaps and follow a learning roadmap.')]):
-            with col.container(border=True):
+            with col.container(border=True,height=300,key=f"card_step_{num}"):
                 st.caption(f'STEP {num:02}'); st.subheader(title); st.write(desc)
                 st.button(['Start assessment','Explore results','Open learning plan'][num-1],key=f'home_step_{num}',on_click=navigate,args=(['My assessment','My results','My learning plan'][num-1],),use_container_width=True)
         st.divider()
@@ -173,7 +189,7 @@ def main():
         st.subheader('Find a field that interests you')
         for i,field in enumerate(sorted(set(FIELDS.values()))):
             if i%3==0: cols=st.columns(3)
-            with cols[i%3].container(border=True):
+            with cols[i%3].container(border=True,height=300,key=f"card_field_{i}"):
                 st.subheader(field)
                 st.write(' · '.join(c for c in LABELS if FIELDS[c]==field)[:180])
                 st.button('Explore '+field,key='field_'+field,on_click=open_field,args=(field,),use_container_width=True)
@@ -193,7 +209,7 @@ def main():
             st.divider()
             st.subheader('Your interests')
             st.multiselect('Interests (for reflection, not model input)',sorted(set(FIELDS.values())),key='interests')
-            st.radio('Which activity interests you most?',['Building applications','Analyzing data','Designing interfaces','Troubleshooting systems','Helping people','Scientific research','Teaching','Writing and media','Building physical structures','Managing finances'],key='quiz')
+            st.selectbox('Which activity interests you most?',['Building applications','Analyzing data','Designing interfaces','Troubleshooting systems','Helping people','Scientific research','Teaching','Writing and media','Building physical structures','Managing finances'],key='quiz')
             st.divider()
             st.subheader('Your skill ratings')
             values=[]
@@ -208,7 +224,7 @@ def main():
     elif page=='Recommendations':
         if not any(x): st.warning('Start with introductory skills before interpreting predictions.')
         for rank,(col,(c,p)) in enumerate(zip(st.columns(3),ranked[:3]),1):
-            with col.container(border=True):
+            with col.container(border=True,height=390,key=f"card_result_{rank}"):
                 st.badge('TOP SUGGESTION' if rank==1 else f'OPTION {rank:02}',color='blue' if rank==1 else 'gray'); st.subheader(c); st.metric('Model vote share',f'{p:.1%}'); st.progress(p); st.write(DETAILS[c][0])
         st.caption('Model support is based on synthetic examples, not a probability of career success.')
         for c,p in ranked[:3]:
@@ -282,11 +298,11 @@ def main():
                 st.caption('Daily routine: study, practice and write a short reflection within your selected time budget.')
         st.subheader('Make your plan more personal')
         left,right=st.columns(2)
-        with left.container(border=True):
+        with left.container(border=True,height=260,key="card_left_"+group.replace(" ","_")):
             st.subheader('Prioritize your skills')
             st.write('Allocate your improvement points to the skills that need attention.')
             st.button('Open skill optimizer →',on_click=navigate,args=('My learning plan','Skill investment optimizer'),use_container_width=True)
-        with right.container(border=True):
+        with right.container(border=True,height=260,key="card_right_"+group.replace(" ","_")):
             st.subheader('Explore a future scenario')
             st.write('See how changing skill ratings affects your recommendations.')
             st.button('Open simulator →',on_click=navigate,args=('My learning plan','What-if simulator'),use_container_width=True)
@@ -303,11 +319,11 @@ def main():
             st.info('Complete your assessment to see personalized guidance here.')
             st.button('Start assessment',type='primary',on_click=navigate,args=('My assessment',))
         left,right=st.columns(2)
-        with left.container(border=True):
+        with left.container(border=True,height=260,key="card_left_"+group.replace(" ","_")):
             st.subheader('Compare your options')
             st.write('Compare responsibilities, education and skills before committing to a career.')
             st.button('Explore careers',on_click=navigate,args=('Explore careers',),use_container_width=True)
-        with right.container(border=True):
+        with right.container(border=True,height=260,key="card_right_"+group.replace(" ","_")):
             st.subheader('Try a small project')
             st.write('Choose a practical activity, reflect on what you enjoyed and ask a mentor for feedback.')
             st.button('See learning activities',on_click=navigate,args=('My learning plan','Learning roadmap'),use_container_width=True)
