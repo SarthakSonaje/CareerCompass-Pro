@@ -6,6 +6,7 @@ import streamlit as st
 import altair as alt
 from careers import SKILLS, PROFILES, FIELDS
 from report_pdf import make_pdf
+from career_details import DETAILS
 BASE=Path(__file__).resolve().parent
 LABELS=sorted(PROFILES)
 
@@ -58,6 +59,7 @@ def optimize(x,c,budget):
 
 PAGES = {
     'Home': ['Mission control'],
+    'Explore careers': ['Career directory'],
     'My assessment': ['Student profile & assessment'],
     'My results': ['Recommendations', 'Skill analytics', 'Career explorer & comparison'],
     'My learning plan': ['Learning roadmap', 'Skill investment optimizer', 'What-if simulator'],
@@ -73,6 +75,24 @@ def navigate(group, page=None):
 def save_milestone(c,i):
     st.session_state[f'done_{c}_{i}']=st.session_state[f'road_{c}_{i}']
 
+def open_field(field):
+    st.session_state['directory_field']=field
+    navigate('Explore careers')
+
+def open_plan(c):
+    st.session_state['road_target']=c
+    navigate('My learning plan','Learning roadmap')
+
+def show_details(c):
+    role,education,progression,project,challenge=DETAILS[c]
+    st.write('**What you do:** '+role)
+    st.write('**Education to explore:** '+education)
+    st.write('**Career progression (example):** '+progression)
+    st.write('**Core skills:** '+', '.join(s for s,t in zip(SKILLS,PROFILES[c][0]) if t>=8))
+    st.write('**First practical project:** '+project)
+    st.write('**Common challenge:** '+challenge)
+    st.caption('Pathways vary by employer and jurisdiction; verify formal qualifications independently.')
+
 def main():
     st.set_page_config(page_title='CareerCompass | Career guidance',page_icon='🧭',layout='wide')
     train,test=load()
@@ -86,12 +106,26 @@ def main():
     group=st.sidebar.radio('Navigation',list(PAGES),key='nav_group',label_visibility='collapsed')
     st.sidebar.divider()
     st.sidebar.caption('Academic prototype • Python / KNN')
-    with st.sidebar.expander('Appearance'):
-        theme=st.radio('Color theme',['Dark','Light'],key='theme')
-        palette={'Dark':('#101827','#19263a','#edf4ff','#60a5fa'),'Light':('#f2f6fc','#ffffff','#14243a','#175ac6')}[theme]
-        bg,panel,fg,accent=palette
-        st.markdown(f'''<style>.stApp {{background:{bg};color:{fg}}} [data-testid=stSidebar], [data-testid=stHeader] {{background:{panel};color:{fg}}} [data-testid=stVerticalBlockBorderWrapper] {{background:{panel};border-radius:18px}} .stApp h1,.stApp h2,.stApp h3,.stApp p,.stApp label,.stApp [data-testid=stMetricValue] {{color:{fg}}} .stButton button[kind=primary] {{background:{accent};color:#ffffff;border:0}} .block-container {{max-width:1180px;padding-top:3rem}} </style>''',unsafe_allow_html=True)
-        st.caption('Theme applies to the dashboard; native chart and widget styling follows Streamlit settings.')
+    st.sidebar.caption('Appearance')
+    theme=st.sidebar.radio('Color theme',['Dark','Light'],key='theme',horizontal=True,label_visibility='collapsed')
+    bg,panel,fg,accent,muted,border = {'Dark':('#101827','#19263a','#edf4ff','#2563eb','#b6c6dc','#34465e'),'Light':('#f3f6fc','#ffffff','#14243a','#175ac6','#52657d','#d6e0ee')}[theme]
+    st.markdown(f'''<style>
+    :root {{color-scheme:{theme.lower()};}}
+    .stApp, [data-testid="stAppViewContainer"] {{background:{bg};color:{fg};}}
+    [data-testid="stSidebar"], [data-testid="stHeader"] {{background:{panel};color:{fg};}}
+    [data-testid="stVerticalBlockBorderWrapper"], [data-testid="stExpander"] details {{background:{panel};border:1px solid {border};border-radius:16px;}}
+    .stApp h1,.stApp h2,.stApp h3,.stApp p,.stApp label,.stApp [data-testid="stMetricValue"],.stApp summary {{color:{fg};}}
+    .stApp [data-testid="stCaptionContainer"] p {{color:{muted};}}
+    .stApp button[kind="secondary"], .stApp button[kind="secondaryFormSubmit"], .stApp button[kind="secondaryDownload"] {{background:{panel};color:{fg};border:1px solid {border};border-radius:10px;}}
+    .stApp button[kind="primary"], .stApp button[kind="primaryFormSubmit"], .stApp button[kind="primaryDownload"] {{background:{accent};color:white;border:1px solid {accent};border-radius:10px;}}
+    .stApp button[kind^="primary"] p {{color:white;}}
+    .stApp button[kind^="secondary"] p {{color:{fg};}}
+    .stApp [data-baseweb="input"], .stApp [data-baseweb="select"] > div, .stApp [data-baseweb="textarea"] {{background:{panel};color:{fg};border-color:{border};}}
+    .stApp input {{color:{fg};}}
+    [data-testid="stToolbar"], [data-testid="stDecoration"], #MainMenu, footer {{visibility:hidden;}}
+    .block-container {{max-width:1120px;padding-top:2.5rem;padding-bottom:3rem;}}
+    </style>''',unsafe_allow_html=True)
+    st.sidebar.caption('Native charts and some controls may follow the browser theme.')
     with st.sidebar.expander('Model settings (optional)'):
         k=st.select_slider('K neighbors',[3,5,10,15,25,35,50],value=25,key='model_k')
         weighted=st.checkbox('Distance-weighted voting',True,key='model_weighted')
@@ -104,23 +138,18 @@ def main():
     else:
         page=PAGES[group][0]
     if page!='Mission control':
-        st.title({'Student profile & assessment':'Tell us about your skills','Recommendations':'Your career recommendations','Skill analytics':'Understand your skill gaps','Career explorer & comparison':'Compare career paths','Learning roadmap':'Your learning roadmap','Skill investment optimizer':'Plan your skill improvements','What-if simulator':'Explore future possibilities','Reports & history':'Your reports','ML laboratory':'Research laboratory'}[page])
+        st.title({'Student profile & assessment':'Tell us about your skills','Recommendations':'Your career recommendations','Skill analytics':'Understand your skill gaps','Career explorer & comparison':'Compare career paths','Learning roadmap':'Your learning roadmap','Skill investment optimizer':'Plan your skill improvements','What-if simulator':'Explore future possibilities','Reports & history':'Your reports','ML laboratory':'Research laboratory','Career directory':'Explore career opportunities'}[page])
         if group in ('My results','My learning plan','Reports') and not st.session_state.history:
             st.info('You are viewing example ratings. Complete your assessment for personalized results.')
             st.button('Complete my assessment',on_click=navigate,args=('My assessment',),key='assessment_prompt')
     if page=='Mission control':
         with st.container(border=True):
-            hero, stats = st.columns([3,1])
-            with hero:
-                st.badge('CAREER DISCOVERY', color='blue')
-                st.title('Your skills. Your future.')
-                st.subheader('Find a career worth exploring.')
-                st.write('Discover careers across technology, science, healthcare, creative arts and more, understand your strengths and build a practical learning plan — all in one place.')
-                st.button('Start my skill assessment →',type='primary',on_click=navigate,args=('My assessment',),use_container_width=True)
-            with stats:
-                st.metric('Career paths',len(LABELS))
-                st.metric('Skills assessed',len(SKILLS))
-                st.metric('Example profiles',len(train)+len(test))
+            st.badge('FIND YOUR DIRECTION',color='blue')
+            st.title('Discover your potential. Design your future.')
+            st.write('Explore what different careers actually involve, discover your strengths and turn your next step into a practical learning plan.')
+            left,right=st.columns(2)
+            left.button('Start my career journey →',type='primary',on_click=navigate,args=('My assessment',),use_container_width=True)
+            right.button('Explore career opportunities →',on_click=navigate,args=('Explore careers',),use_container_width=True)
         st.divider()
         st.subheader('How it works')
         for col,(num,title,desc) in zip(st.columns(3),[(1,'Assess your skills','Rate your skills at your own pace.'),(2,'Discover careers','Explore your top matches and the reasons behind them.'),(3,'Build your plan','Identify skill gaps and follow a learning roadmap.')]):
@@ -132,12 +161,22 @@ def main():
             st.subheader('Continue your journey')
             st.metric('Leading career suggestion',best)
             st.button('View my results',on_click=navigate,args=('My results','Recommendations'))
-        with st.expander('About the model and career signal map'):
-            cols=st.columns(4)
-            for col,label,val in zip(cols,['Profiles','Careers','Skills','Algorithm'],[len(train)+len(test),len(LABELS),len(SKILLS),'KNN']): col.metric(label,val)
-            chart=alt.Chart(alt.Data(values=[{'Career':c,'Vote':dict(ranked).get(c,0),'Readiness':readiness(x,c)} for c in LABELS])).mark_circle(size=150).encode(x=alt.X('Readiness:Q',scale=alt.Scale(domain=[0,1]),axis=alt.Axis(format='%')),y=alt.Y('Vote:Q',scale=alt.Scale(domain=[0,1]),axis=alt.Axis(format='%')),color='Career:N',tooltip=['Career:N','Vote:Q','Readiness:Q']).properties(height=300)
-            st.altair_chart(chart,use_container_width=True)
-            st.caption('Assess → Find neighbors → Rank careers → Optimize gaps → Evaluate. Default ratings are illustrative.')
+        st.subheader('Find a field that interests you')
+        for i,field in enumerate(sorted(set(FIELDS.values()))):
+            if i%3==0: cols=st.columns(3)
+            with cols[i%3].container(border=True):
+                st.subheader(field)
+                st.write(' · '.join(c for c in LABELS if FIELDS[c]==field)[:180])
+                st.button('Explore '+field,key='field_'+field,on_click=open_field,args=(field,),use_container_width=True)
+    elif page=='Career directory':
+        field=st.selectbox('Career field',['All sectors']+sorted(set(FIELDS.values())),key='directory_field')
+        query=st.text_input('Search careers',placeholder='Try design, engineering or science')
+        available=[c for c in LABELS if (field=='All sectors' or FIELDS[c]==field) and query.lower() in (c+' '+FIELDS[c]).lower()]
+        if not available: st.info('No careers found. Try a different search.')
+        for c in available:
+            with st.expander(c+' · '+FIELDS[c]):
+                show_details(c)
+                st.button('Build a plan for '+c,key='directory_'+c,on_click=open_plan,args=(c,))
     elif page=='Student profile & assessment':
         st.write('Rate each skill from 0 (no experience) to 10 (advanced). Your answers are used to suggest careers.')
         with st.form('assessment'):
@@ -161,7 +200,17 @@ def main():
         if not any(x): st.warning('Start with introductory skills before interpreting predictions.')
         for rank,(col,(c,p)) in enumerate(zip(st.columns(3),ranked[:3]),1):
             with col.container(border=True):
-                st.badge('TOP SUGGESTION' if rank==1 else f'OPTION {rank:02}',color='blue' if rank==1 else 'gray'); st.subheader(c); st.metric('Model vote share',f'{p:.1%}'); st.progress(p); st.write(PROFILES[c][1])
+                st.badge('TOP SUGGESTION' if rank==1 else f'OPTION {rank:02}',color='blue' if rank==1 else 'gray'); st.subheader(c); st.metric('Model vote share',f'{p:.1%}'); st.progress(p); st.write(DETAILS[c][0])
+        st.caption('Model support is based on synthetic examples, not a probability of career success.')
+        for c,p in ranked[:3]:
+            with st.container(border=True):
+                st.subheader(c)
+                show_details(c)
+                targets=PROFILES[c][0]
+                strengths=[skill for skill,v,t in zip(SKILLS,x,targets) if t>=7 and v>=t]
+                st.write('**Relevant strengths:** '+(', '.join(strengths) or 'No high-priority target fully covered yet.'))
+                st.write('**Next skills to develop:** '+(', '.join(skill for skill,g in gaps(x,c) if g>0) or 'Review core skills.'))
+                st.button('Build my plan for '+c,key='result_'+c,on_click=open_plan,args=(c,))
         st.button('Build my learning plan →',type='primary',on_click=navigate,args=('My learning plan','Learning roadmap'))
         with st.expander('Why these careers? View prediction evidence'):
             st.subheader('Why this suggestion?'); st.write('The model compares your skill ratings with labeled examples using Euclidean distance. Nearby examples vote for career labels.')
@@ -194,8 +243,8 @@ def main():
         st.table([{'Skill':s,'Increase':w-v} for s,v,w in zip(SKILLS,x,changed) if w>v]); st.write('Simulated target vote share:',f'{dict(predict(changed,train,k,weighted)).get(c,0):.1%}')
         st.caption('Each useful point contributes equally to coverage; largest remaining gaps break ties. The optimizer does not maximize KNN votes.')
     elif page=='Learning roadmap':
-        c=st.selectbox('Target career',LABELS,index=LABELS.index(best)); priority=[s for s,g in gaps(x,c) if g][:3]
-        tasks = ['Study fundamentals: '+(', '.join(priority) or 'review core skills'), PROFILES[c][1], 'Build and document a small project for '+c+'; review progress and reassess.']
+        c=st.selectbox('Target career',LABELS,index=LABELS.index(best),key='road_target'); priority=[s for s,g in gaps(x,c) if g][:3]
+        tasks = ['Study fundamentals: '+(', '.join(priority) or 'review core skills'), PROFILES[c][1], DETAILS[c][3]+'; document your work and reassess.']
         completed = sum(bool(st.session_state.get(f'done_{c}_{i}',False)) for i in range(1,4))
         with st.container(border=True):
             st.badge('90-DAY PLAN',color='blue')
@@ -220,6 +269,7 @@ def main():
             st.button('Open simulator →',on_click=navigate,args=('My learning plan','What-if simulator'),use_container_width=True)
         st.button('View my report →',on_click=navigate,args=('Reports',),type='primary')
     elif page=='ML laboratory':
+        st.caption(f'{len(LABELS)} career paths · {len(SKILLS)} skills · {len(train)+len(test)} synthetic profiles')
         st.write(f'Training: {len(train)} | Held-out test: {len(test)} | K: {k}')
         if st.button('Evaluate held-out test',type='primary'):
             a,cm,m=evaluate(train,test,k,weighted); st.metric('Synthetic test accuracy',f'{a:.1%}'); st.table(m); st.subheader('Confusion matrix (rows actual, columns predicted)'); st.dataframe([{'Actual':c,**{p:cm[c][p] for p in LABELS}} for c in LABELS]); st.caption('Repeated tuning on this test set would compromise its independence.')
