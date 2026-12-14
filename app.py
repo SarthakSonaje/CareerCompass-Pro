@@ -65,7 +65,7 @@ PAGES = {
     'My results': ['Recommendations', 'Skill analytics', 'Career explorer & comparison'],
     'My learning plan': ['Learning roadmap', 'Skill investment optimizer', 'What-if simulator'],
     'Reports': ['Reports & history'],
-    'Research lab': ['ML laboratory'],
+    'Career guidance': ['ML laboratory'],
 }
 
 def navigate(group, page=None):
@@ -100,15 +100,22 @@ def main():
     st.session_state.setdefault('skills',[5]*len(SKILLS))
     st.session_state.setdefault('history',[])
     st.session_state.setdefault('nav_group','Home')
+    if st.session_state.nav_group not in PAGES:
+        st.session_state.nav_group = 'Home'
     st.sidebar.title('🧭 CareerCompass')
     st.sidebar.caption('YOUR CAREER • YOUR NEXT STEP')
-    st.sidebar.progress(1.0 if st.session_state.history else 0.0, text='Assessment complete' if st.session_state.history else 'Start your assessment')
     st.sidebar.divider()
-    group=st.sidebar.radio('Navigation',list(PAGES),key='nav_group',label_visibility='collapsed')
+    group=st.session_state.nav_group
+    for name in PAGES:
+        st.sidebar.button(name, key='nav_button_'+name, type='primary' if name==group else 'secondary', use_container_width=True, on_click=navigate,args=(name,))
     st.sidebar.divider()
-    st.sidebar.caption('Academic prototype • Python / KNN')
-    st.sidebar.caption('Appearance')
-    theme=st.sidebar.radio('Color theme',['Dark','Light'],key='theme',horizontal=True,label_visibility='collapsed')
+    if st.session_state.history:
+        st.sidebar.success('Assessment complete')
+    heading, appearance = st.columns([4,1])
+    with heading:
+        st.caption('CAREERCOMPASS / '+group.upper())
+    with appearance:
+        theme=st.segmented_control('Appearance',['Dark','Light'],default='Dark',key='theme_choice',label_visibility='collapsed') or 'Dark'
     bg,panel,fg,accent,muted,border = {'Dark':('#101827','#19263a','#edf4ff','#2563eb','#b6c6dc','#34465e'),'Light':('#f3f6fc','#ffffff','#14243a','#175ac6','#52657d','#d6e0ee')}[theme]
     st.markdown(f'''<style>
     :root {{color-scheme:{theme.lower()};}}
@@ -124,22 +131,23 @@ def main():
     .stApp [data-baseweb="input"], .stApp [data-baseweb="select"] > div, .stApp [data-baseweb="textarea"] {{background:{panel};color:{fg};border-color:{border};}}
     .stApp input {{color:{fg};}}
     [data-testid="stToolbar"], [data-testid="stDecoration"], #MainMenu, footer {{visibility:hidden;}}
+    [data-testid="stSidebar"] button {{text-align:left;min-height:46px;}}
+    [data-testid="stSidebar"] button > div {{justify-content:flex-start;}}
+    .stApp [data-testid="stSegmentedControl"] button {{background:{panel};color:{fg};border-color:{border};}}
+    .stApp [data-testid="stSegmentedControl"] button[aria-pressed="true"] {{background:{accent};color:white;}}
+    .stApp [data-testid="stSegmentedControl"] button[aria-pressed="true"] p {{color:white;}}
     .block-container {{max-width:1120px;padding-top:2.5rem;padding-bottom:3rem;}}
     </style>''',unsafe_allow_html=True)
-    st.sidebar.caption('Native charts and some controls may follow the browser theme.')
-    with st.sidebar.expander('Model settings (optional)'):
-        k=st.select_slider('K neighbors',[3,5,10,15,25,35,50],value=25,key='model_k')
-        weighted=st.checkbox('Distance-weighted voting',True,key='model_weighted')
+    k, weighted = 25, True
     x=st.session_state.skills; ranked=predict(x,train,k,weighted); best=ranked[0][0]
-    st.caption('CAREERCOMPASS  /  '+group.upper())
     if group!='Home':
         st.button('← Home',key='back_home',on_click=navigate,args=('Home',))
     if len(PAGES[group])>1:
-        page=st.radio('Choose a view',PAGES[group],horizontal=True,key='sub_'+group,label_visibility='visible')
+        page=st.segmented_control('Choose a view',PAGES[group],default=PAGES[group][0],key='sub_'+group,label_visibility='collapsed') or PAGES[group][0]
     else:
         page=PAGES[group][0]
     if page!='Mission control':
-        st.title({'Student profile & assessment':'Tell us about your skills','Recommendations':'Your career recommendations','Skill analytics':'Understand your skill gaps','Career explorer & comparison':'Compare career paths','Learning roadmap':'Your learning roadmap','Skill investment optimizer':'Plan your skill improvements','What-if simulator':'Explore future possibilities','Reports & history':'Your reports','ML laboratory':'Research laboratory','Career directory':'Explore career opportunities'}[page])
+        st.title({'Student profile & assessment':'Tell us about your skills','Recommendations':'Your career recommendations','Skill analytics':'Understand your skill gaps','Career explorer & comparison':'Compare career paths','Learning roadmap':'Your learning roadmap','Skill investment optimizer':'Plan your skill improvements','What-if simulator':'Explore future possibilities','Reports & history':'Your reports','ML laboratory':'Your career guidance hub','Career directory':'Explore career opportunities'}[page])
         if group in ('My results','My learning plan','Reports') and not st.session_state.history:
             st.info('You are viewing example ratings. Complete your assessment for personalized results.')
             st.button('Complete my assessment',on_click=navigate,args=('My assessment',),key='assessment_prompt')
@@ -259,7 +267,7 @@ def main():
             st.caption('Progress is saved for this session only. Suggested learning activities are not a professional qualification.')
         st.download_button('Download / print 90-day plan (PDF)',plan_pdf(c,weeks,done,minutes),file_name='CareerCompass_90_day_plan.pdf',mime='application/pdf',type='primary')
         st.caption('Open the downloaded PDF and press Ctrl+P to print.')
-        phase=st.radio('Learning phase',['Days 1–28 · Foundations','Days 29–56 · Practice','Days 57–90 · Portfolio'],horizontal=True,key='plan_phase')
+        phase=st.segmented_control('Learning phase',['Days 1–28 · Foundations','Days 29–56 · Practice','Days 57–90 · Portfolio'],default='Days 1–28 · Foundations',key='plan_phase_tabs') or 'Days 1–28 · Foundations'
         start,end={'Days 1–28 · Foundations':(0,4),'Days 29–56 · Practice':(4,8),'Days 57–90 · Portfolio':(8,13)}[phase]
         for i in range(start,end):
             topic,tasks=weeks[i]; count=sum(i*7+j+1 in done for j in range(len(tasks)))
@@ -284,25 +292,44 @@ def main():
             st.button('Open simulator →',on_click=navigate,args=('My learning plan','What-if simulator'),use_container_width=True)
         st.button('View my report →',on_click=navigate,args=('Reports',),type='primary')
     elif page=='ML laboratory':
-        st.caption(f'{len(LABELS)} career paths · {len(SKILLS)} skills · {len(train)+len(test)} synthetic profiles')
-        st.write(f'Training: {len(train)} | Held-out test: {len(test)} | K: {k}')
-        if st.button('Evaluate held-out test',type='primary'):
-            a,cm,m=evaluate(train,test,k,weighted); st.metric('Synthetic test accuracy',f'{a:.1%}'); st.table(m); st.subheader('Confusion matrix (rows actual, columns predicted)'); st.dataframe([{'Actual':c,**{p:cm[c][p] for p in LABELS}} for c in LABELS]); st.caption('Repeated tuning on this test set would compromise its independence.')
-        if st.button('Run 5-fold cross-validation on training data'):
-            with st.spinner('Evaluating folds...'): scores=crossval(train,k,weighted)
-            st.metric('Mean CV accuracy',f'{sum(scores)/len(scores):.1%}'); st.bar_chart({'Accuracy':scores})
-        st.subheader('Research experiment: compare model settings')
-        if st.button('Benchmark 6 configurations on training folds'):
-            with st.spinner('Running controlled experiments...'):
-                results=[]
-                for kk in (5,15,25):
-                    for ww in (False,True):
-                        scores=crossval(train,kk,ww); results.append({'K':str(kk),'Voting':'Weighted' if ww else 'Uniform','Mean accuracy':sum(scores)/5,'Min fold':min(scores),'Max fold':max(scores)})
-                st.session_state['benchmark']=results
-        if 'benchmark' in st.session_state:
-            results=st.session_state['benchmark']; st.dataframe(results); st.altair_chart(alt.Chart(alt.Data(values=results)).mark_bar().encode(x='K:N',xOffset='Voting:N',y=alt.Y('Mean accuracy:Q',scale=alt.Scale(domain=[0,1]),axis=alt.Axis(format='%')),color='Voting:N',tooltip=['K:N','Voting:N','Mean accuracy:Q','Min fold:Q','Max fold:Q']),use_container_width=True)
-            st.caption('All configurations use identical stratified training folds; held-out test data is not used for selection.')
-        st.subheader('Dataset preview'); st.dataframe([{**dict(zip(SKILLS,v)),'Career':c} for v,c in train[:100]])
+        st.write('Turn your recommendations into informed decisions. Explore the work, qualifications and practical next steps before choosing a direction.')
+        if st.session_state.history:
+            with st.container(border=True):
+                st.caption('YOUR TOP SUGGESTION')
+                st.subheader(best)
+                show_details(best)
+                st.button('Build my learning plan',type='primary',on_click=open_plan,args=(best,))
+        else:
+            st.info('Complete your assessment to see personalized guidance here.')
+            st.button('Start assessment',type='primary',on_click=navigate,args=('My assessment',))
+        left,right=st.columns(2)
+        with left.container(border=True):
+            st.subheader('Compare your options')
+            st.write('Compare responsibilities, education and skills before committing to a career.')
+            st.button('Explore careers',on_click=navigate,args=('Explore careers',),use_container_width=True)
+        with right.container(border=True):
+            st.subheader('Try a small project')
+            st.write('Choose a practical activity, reflect on what you enjoyed and ask a mentor for feedback.')
+            st.button('See learning activities',on_click=navigate,args=('My learning plan','Learning roadmap'),use_container_width=True)
+        st.subheader('Frequently asked questions')
+        for q,answer in [('Does my top suggestion decide my future?','No. Use it as a starting point alongside your interests, qualifications and real-world experience.'),('Can I explore a different career?','Yes. You can browse every career and choose a different learning plan.'),('How are suggestions generated?','The Python K-nearest neighbors model compares your self-rated skills with synthetic example profiles. It is not a validated career aptitude test.')]:
+            with st.expander(q): st.write(answer)
+        with st.expander('Academic model evaluation (for project reviewers)'):
+            st.write('These checks measure how well the model classifies synthetic examples, not how accurately it predicts real career success.')
+            if st.button('Check model performance'):
+                with st.spinner('Evaluating example profiles...'):
+                    a,_,_=evaluate(train,test,k,weighted)
+                st.session_state['guidance_accuracy']=a
+            if 'guidance_accuracy' in st.session_state:
+                st.metric('Synthetic test accuracy',f"{st.session_state['guidance_accuracy']:.1%}")
+                st.write('Percentage of held-out synthetic profiles classified correctly.')
+            if st.button('Check consistency across five groups'):
+                with st.spinner('Checking consistency...'):
+                    st.session_state['guidance_cv']=crossval(train,k,weighted)
+            if 'guidance_cv' in st.session_state:
+                scores=st.session_state['guidance_cv']
+                st.metric('Average cross-validation accuracy',f'{sum(scores)/len(scores):.1%}')
+                st.table([{'Group':i+1,'Accuracy':f'{v:.1%}'} for i,v in enumerate(scores)])
     else:
         st.write('Review your career suggestions and keep a copy of your learning priorities.')
         priority = [(skill, gap) for skill, gap in gaps(x, best) if gap > 0]
