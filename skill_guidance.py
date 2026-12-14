@@ -1,0 +1,25 @@
+A={
+'Python':('Practice functions, collections and error handling in small programs.','Build a documented application with tests.'),
+'Mathematics':('Review algebra, statistics and applied problems relevant to the role.','Solve a set of problems and explain your reasoning.'),
+'Logic':('Break problems into steps and test edge cases.','Keep a portfolio of solved problems with explanations.'),
+'Communication':('Practice concise explanations, active listening and presentations.','Record a short presentation and incorporate feedback.'),
+'Creativity':('Generate alternative solutions and refine one using feedback.','Document three concepts and a revised final design.'),
+'Data analysis':('Clean a public dataset and explore patterns with charts.','Produce a reproducible analysis with conclusions.'),
+'Web development':('Learn accessible page layouts, forms and responsive design.','Build a responsive website and test it on mobile.'),
+'Networking':('Study network fundamentals using a simulated lab.','Document a simulated network and troubleshooting checklist.'),
+'SQL':('Practice joins, filtering, grouping and database design.','Create a sample database and answer practical queries.'),
+'Cloud':('Study deployment concepts and use a local or sandbox environment.','Document a sample deployment architecture and its costs.'),
+'Scientific reasoning':('Practice forming hypotheses and evaluating evidence.','Write a short investigation with limitations.'),
+'Biology':('Review foundational biology using textbooks and diagrams.','Create an evidence-based concept map.'),
+'Mechanical design':('Practice CAD and basic design calculations.','Produce a dimensioned conceptual model.'),
+'Spatial thinking':('Practice sketches, plans and three-dimensional visualization.','Create a scaled drawing or digital model.'),
+'Writing':('Draft, edit and fact-check short professional documents.','Prepare two polished writing samples.'),
+'Teaching':('Design a lesson with clear objectives and practice questions.','Deliver a sample lesson and gather feedback.'),
+'Organization':('Break a project into milestones and track deadlines.','Maintain a completed project schedule.'),
+'Empathy':('Practice listening and considering different perspectives.','Reflect on a fictional case and identify respectful responses.'),
+'Finance':('Study budgeting, accounting and spreadsheet fundamentals.','Build a fictional budget and explain assumptions.'),
+'Research':('Compare credible sources and document your methods.','Write a referenced research brief.'),
+'Visual arts':('Practice composition, typography and colour principles.','Create a small portfolio with design rationale.'),
+'Practical problem solving':('Define a problem, compare solutions and test a prototype.','Document a prototype and lessons learned.')}
+def guidance(skill): return A[skill]
+def priority_label(gap): return 'Priority focus' if gap>=3 else 'Build proficiency' if gap==2 else 'Refine and practice'

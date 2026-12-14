@@ -1,4 +1,5 @@
 from io import BytesIO
+from skill_guidance import guidance, priority_label
 from datetime import date
 from xml.sax.saxutils import escape
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
@@ -13,6 +14,9 @@ def make_pdf(name,x,ranked,skills,profiles,priority,k,weighted):
     def table(rows,widths):
         t=Table(rows,colWidths=widths,repeatRows=1); t.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,0),colors.HexColor('#17365D')),('TEXTCOLOR',(0,0),(-1,0),colors.white),('ROWBACKGROUNDS',(0,1),(-1,-1),[colors.HexColor('#edf3fa'),colors.white]),('BOTTOMPADDING',(0,0),(-1,-1),8),('TOPPADDING',(0,0),(-1,-1),8)])); story.append(t); story.append(Spacer(1,14))
     p('CAREERCOMPASS / PERSONAL INSIGHTS','Heading2'); p('Career discovery report','Title'); p(f'Prepared for: {escape(name or "Student")} | {date.today().isoformat()}')
-    p('01 / Career recommendations','Heading2'); table([['Rank','Career','Model vote share']]+[[i,c,f'{v:.1%}'] for i,(c,v) in enumerate(ranked[:3],1)],[45,300,150]); best=ranked[0][0]; p('Suggested direction: '+escape(profiles[best][1])); p('02 / Priority skill gaps','Heading2'); table([['Skill','Points to target']]+[[s,str(g)] for s,g in priority[:8]],[345,150]); p('03 / Learning roadmap','Heading2'); p('Month 1: Review '+escape(', '.join(s for s,g in priority[:3]) or 'core skills')+'.'); p('Month 2: '+escape(profiles[best][1])); p('Month 3: Complete a small relevant project and reassess.'); story.append(PageBreak()); p('04 / Complete skill profile','Heading2'); table([['Skill','Your rating','Illustrative target']]+[[s,str(v),str(t)] for s,v,t in zip(skills,x,profiles[best][0])],[245,100,150]); p(f'Method: K-nearest neighbors, K={k}; '+('distance-weighted' if weighted else 'uniform')+' voting. Synthetic examples and illustrative targets are not validated career assessments.');
+    p('01 / Career recommendations','Heading2'); table([['Rank','Career','Model vote share']]+[[i,c,f'{v:.1%}'] for i,(c,v) in enumerate(ranked[:3],1)],[45,300,150]); best=ranked[0][0]; p('Suggested direction: '+escape(profiles[best][1])); p('02 / Priority skill gaps','Heading2'); table([['Skill','Development priority']]+[[s,priority_label(g)] for s,g in priority],[345,150]);
+    for skill,gap in priority:
+        action,evidence=guidance(skill); p('<b>'+escape(skill)+'</b>: '+escape(action)+' Evidence: '+escape(evidence))
+    p('03 / Learning roadmap','Heading2'); p('Month 1: Review '+escape(', '.join(s for s,g in priority[:3]) or 'core skills')+'.'); p('Month 2: '+escape(profiles[best][1])); p('Month 3: Complete a small relevant project and reassess.'); story.append(PageBreak()); p('04 / Complete skill profile','Heading2'); table([['Skill','Your rating','Illustrative target']]+[[s,str(v),str(t)] for s,v,t in zip(skills,x,profiles[best][0])],[245,100,150]); p(f'Method: K-nearest neighbors, K={k}; '+('distance-weighted' if weighted else 'uniform')+' voting. Synthetic examples and illustrative targets are not validated career assessments.');
     def footer(c,d): c.setFillColor(colors.HexColor('#17365D')); c.setFont('Helvetica',9); c.drawString(42,25,'CareerCompass | Academic prototype'); c.drawRightString(553,25,str(d.page))
     doc.build(story,onFirstPage=footer,onLaterPages=footer); return b.getvalue()

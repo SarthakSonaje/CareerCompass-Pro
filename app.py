@@ -8,6 +8,7 @@ from careers import SKILLS, PROFILES, FIELDS
 from report_pdf import make_pdf
 from career_details import DETAILS
 from learning_plan import build_plan, plan_pdf
+from skill_guidance import guidance, priority_label
 BASE=Path(__file__).resolve().parent
 LABELS=sorted(PROFILES)
 
@@ -63,7 +64,7 @@ PAGES = {
     'Explore careers': ['Career directory'],
     'My assessment': ['Student profile & assessment'],
     'My results': ['Recommendations', 'Skill analytics', 'Career explorer & comparison'],
-    'My learning plan': ['Learning roadmap', 'Skill investment optimizer', 'What-if simulator'],
+    'My learning plan': ['Learning roadmap', 'Development priorities', 'What-if simulator'],
     'Reports': ['Reports & history'],
     'Career guidance': ['ML laboratory'],
 }
@@ -93,6 +94,23 @@ def show_details(c):
     st.write('**First practical project:** '+project)
     st.write('**Common challenge:** '+challenge)
     st.caption('Pathways vary by employer and jurisdiction; verify formal qualifications independently.')
+
+def development_section(x,c):
+    st.subheader('Your professional development priorities')
+    st.write('Build practical evidence of your abilities for '+c+'. Start with the highest-priority areas and review your progress weekly.')
+    items=[(skill,gap) for skill,gap in gaps(x,c) if gap>0]
+    if not items:
+        st.success('Your self-ratings cover the illustrative targets. Focus on applying your skills in a practical project.')
+    for skill,gap in items:
+        action,evidence=guidance(skill)
+        with st.container(border=True):
+            st.caption(priority_label(gap))
+            st.subheader(skill)
+            st.write('**What to work on:** '+action)
+            st.write('**Evidence of progress:** '+evidence)
+    st.write('**Career-specific project:** '+DETAILS[c][3])
+    st.caption('Priorities are based on self-ratings and illustrative career profiles, not employer requirements.')
+    st.button('Open your 90-day development plan',key='development_'+c,on_click=open_plan,args=(c,))
 
 def main():
     st.set_page_config(page_title='CareerCompass | Career guidance',page_icon='🧭',layout='wide',initial_sidebar_state='expanded')
@@ -171,6 +189,17 @@ def main():
     .stApp [data-testid="stCheckbox"] label:has(input:checked) > span:first-child {{background-color:{accent};}}
     .stApp [data-testid="stSidebarCollapseButton"] svg, .stApp [data-testid="stSidebarCollapsedControl"] svg, [data-testid="stSidebarCollapsedControl"] svg {{color:{fg} !important;fill:currentColor !important;}}
     [data-testid="stAppViewerBadge"], [data-testid="stAppViewerBadgeContainer"], [data-testid="stManageAppButton"], [data-testid="stManageApp"], [class*="viewerBadge"], [class*="manageApp"], button[aria-label="Manage app"], button[title="Manage app"] {{display:none !important;}}
+
+    [data-testid="stApp"], .stApp {{ --background-color:{bg}; --secondary-background-color:{panel}; --text-color:{fg}; --primary-color:{accent}; }}
+    [data-baseweb="select"] > div, [data-baseweb="select"] > div > div, [data-baseweb="select"] > div > div > div, [data-baseweb="input"], [data-baseweb="base-input"] {{background:{panel} !important; color:{fg} !important; border-color:{border} !important;}}
+    [data-baseweb="select"] svg {{background:transparent !important;color:{fg} !important;}}
+    [data-testid="stExpander"] summary, [data-testid="stExpander"] summary > div, [data-testid="stExpander"] summary:hover {{background:{panel} !important;color:{fg} !important;}}
+    [data-testid="stAlert"] div, [data-testid="stAlertContainer"], [data-testid="stAlertContainer"] div {{background:{soft} !important;color:{fg} !important;}}
+    [data-testid="stSegmentedControl"] button, [data-testid="stButtonGroup"] button, button[kind^="segmented"], button[kind^="pills"] {{background:{panel} !important;color:{fg} !important;border-color:{border} !important;}}
+    [data-testid="stButtonGroup"] button[aria-pressed="true"], button[kind="segmented_controlActive"], button[kind="pillsActive"] {{background:{accent} !important;color:white !important;}}
+    [data-testid="stButtonGroup"] button p {{color:inherit !important;}}
+    [data-testid="stSidebarCollapseButton"] button, [data-testid="stSidebarCollapsedControl"] button {{color:{fg} !important;}}
+    [data-baseweb="tag"] {{background:{soft} !important;color:{fg} !important;}}
     </style>''',unsafe_allow_html=True)
     k, weighted = 25, True
     x=st.session_state.skills; ranked=predict(x,train,k,weighted); best=ranked[0][0]
@@ -181,7 +210,7 @@ def main():
     else:
         page=PAGES[group][0]
     if page!='Mission control':
-        st.title({'Student profile & assessment':'Tell us about your skills','Recommendations':'Your career recommendations','Skill analytics':'Understand your skill gaps','Career explorer & comparison':'Compare career paths','Learning roadmap':'Your learning roadmap','Skill investment optimizer':'Plan your skill improvements','What-if simulator':'Explore future possibilities','Reports & history':'Your reports','ML laboratory':'Your career guidance hub','Career directory':'Explore career opportunities'}[page])
+        st.title({'Student profile & assessment':'Tell us about your skills','Recommendations':'Your career recommendations','Skill analytics':'Understand your skill gaps','Career explorer & comparison':'Compare career paths','Learning roadmap':'Your learning roadmap','Development priorities':'Plan your skill improvements','What-if simulator':'Explore future possibilities','Reports & history':'Your reports','ML laboratory':'Your career guidance hub','Career directory':'Explore career opportunities'}[page])
         if group in ('My results','My learning plan','Reports') and not st.session_state.history:
             st.info('You are viewing example ratings. Complete your assessment for personalized results.')
             st.button('Complete my assessment',on_click=navigate,args=('My assessment',),key='assessment_prompt')
@@ -271,7 +300,7 @@ def main():
     elif page=='Skill analytics':
         c=st.selectbox('Career target',LABELS,index=LABELS.index(best)); st.metric('Illustrative readiness index',f'{readiness(x,c):.0%}')
         st.bar_chart([{'Skill':s,'Current':v,'Target':t} for s,v,t in zip(SKILLS,x,PROFILES[c][0])],x='Skill',y=['Current','Target'])
-        st.table([{'Skill':s,'Gap':g} for s,g in gaps(x,c)])
+        development_section(x,c)
     elif page=='Career explorer & comparison':
         field=st.selectbox('Explore a sector',['All sectors']+sorted(set(FIELDS.values())))
         available=[c for c in LABELS if field=='All sectors' or FIELDS[c]==field]
@@ -281,15 +310,9 @@ def main():
     elif page=='What-if simulator':
         cols=st.columns(2); changed=[cols[i%2].slider(s,0,10,x[i],key='sim_'+s) for i,s in enumerate(SKILLS)]
         before=dict(ranked); after=dict(predict(changed,train,k,weighted)); st.bar_chart([{'Career':c,'Before':before.get(c,0),'After':after.get(c,0)} for c in LABELS],x='Career',y=['Before','After']); st.write('Simulated top career:',max(after,key=after.get)); st.caption('Simulation does not change your saved assessment.')
-    elif page=='Skill investment optimizer':
-        st.write('Allocate a limited number of one-point skill improvements to maximize target skill coverage. This is a planning simulation, not a prediction of learning time.')
-        c=st.selectbox('Choose a target',LABELS,index=LABELS.index(best)); budget=st.slider('Available skill points',1,30,10)
-        changed,steps=optimize(x,c,budget)
-        before=readiness(x,c); after=readiness(changed,c)
-        a,b,d=st.columns(3); a.metric('Current coverage',f'{before:.1%}'); b.metric('Optimized coverage',f'{after:.1%}',f'{(after-before)*100:+.1f} pp'); d.metric('Points used',len(steps))
-        st.bar_chart([{'Skill':s,'Current':v,'Planned':w,'Target':t} for s,v,w,t in zip(SKILLS,x,changed,PROFILES[c][0])],x='Skill',y=['Current','Planned','Target'])
-        st.table([{'Skill':s,'Increase':w-v} for s,v,w in zip(SKILLS,x,changed) if w>v]); st.write('Simulated target vote share:',f'{dict(predict(changed,train,k,weighted)).get(c,0):.1%}')
-        st.caption('Each useful point contributes equally to coverage; largest remaining gaps break ties. The optimizer does not maximize KNN votes.')
+    elif page=='Development priorities':
+        c=st.selectbox('Choose a target career',LABELS,index=LABELS.index(best))
+        development_section(x,c)
     elif page=='Learning roadmap':
         c=st.selectbox('Target career',LABELS,index=LABELS.index(best),key='road_target'); priority=[s for s,g in gaps(x,c) if g][:3]
         minutes=st.select_slider('Daily study time (minutes)',options=[30,45,60,90,120],value=60,key='plan_minutes')
@@ -324,9 +347,9 @@ def main():
             text_col, action_col = st.columns([3, 1], vertical_alignment="center")
             with text_col:
                 st.subheader('Prioritize your skills')
-                st.write('Allocate your improvement points to the skills that need attention.')
+                st.write('Discover practical learning activities and evidence of progress for your target career.')
             with action_col:
-                st.button('Open skill optimizer →',on_click=navigate,args=('My learning plan','Skill investment optimizer'),use_container_width=True)
+                st.button('View development priorities →',on_click=navigate,args=('My learning plan','Development priorities'),use_container_width=True)
         with st.container(border=True,key="card_right_"+group.replace(" ","_")):
             text_col, action_col = st.columns([3, 1], vertical_alignment="center")
             with text_col:
@@ -392,12 +415,7 @@ def main():
             st.write(PROFILES[best][1])
         st.subheader('Career recommendations')
         st.table([{'Rank': i, 'Career': c, 'Model support': f'{v:.1%}'} for i, (c,v) in enumerate(ranked[:3], 1)])
-        st.subheader('Skills to improve')
-        if priority:
-            st.table([{'Skill': skill, 'Improvement needed': f'+{gap} points'} for skill,gap in priority])
-        else:
-            st.success('Your ratings cover all illustrative target skills.')
-        report = '\n'.join(['CAREERCOMPASS | Career report', 'Academic prototype using synthetic data', '', 'Career recommendations'] + [f'{i}. {c}: {v:.1%} model vote share' for i,(c,v) in enumerate(ranked[:3],1)] + ['', 'Skills to improve'] + ([f'- {skill}: +{gap} points' for skill,gap in priority] or ['No target skill gaps']) + ['', 'Learning guidance', PROFILES[best][1], '', 'Model support is not a validated career suitability score.'])
+        development_section(x,best)
         st.download_button('Download professional PDF report', make_pdf(st.session_state.get('student_name',''),x,ranked,SKILLS,PROFILES,priority,k,weighted), 'CareerCompass_Report.pdf', mime='application/pdf',type='primary')
         st.divider()
         st.subheader('Assessment history')
