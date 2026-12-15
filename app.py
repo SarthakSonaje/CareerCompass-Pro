@@ -358,7 +358,7 @@ def main():
                 st.markdown(f'<span class="cc-label cc-{"top" if rank==1 else "option"}">{"TOP SUGGESTION" if rank==1 else f"OPTION {rank:02}"}</span>', unsafe_allow_html=True); st.subheader(c); st.metric('Model vote share',f'{p:.1%}'); st.progress(p); st.write(DETAILS[c][0])
         st.caption('Model support is based on synthetic examples, not a probability of career success.')
         for c,p in ranked[:3]:
-            with st.container(border=True,key="card_section_2"):
+            with st.container(border=True,key=f"card_section_2_{c}"):
                 st.subheader(c)
                 show_details(c)
                 targets=PROFILES[c][0]
