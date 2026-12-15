@@ -8,7 +8,7 @@ from careers import SKILLS, PROFILES, FIELDS
 from upgrade import EXAMPLES, RESOURCES, QUESTIONS, blended, compare_models
 from report_pdf import make_pdf
 from career_details import DETAILS
-from learning_plan import build_plan, plan_pdf
+from flexible_roadmap import build_plan, plan_pdf
 from skill_guidance import guidance, priority_label
 BASE=Path(__file__).resolve().parent
 LABELS=sorted(PROFILES)
