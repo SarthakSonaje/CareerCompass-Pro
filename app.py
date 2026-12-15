@@ -103,9 +103,9 @@ def development_section(x,c):
     items=[(skill,gap) for skill,gap in gaps(x,c) if gap>0]
     if not items:
         st.success('Your self-ratings cover the illustrative targets. Focus on applying your skills in a practical project.')
-    for skill,gap in items:
+    for i,(skill,gap) in enumerate(items):
         action,evidence=guidance(skill)
-        with st.container(border=True):
+        with st.container(border=True,key=f"cc_development_{i}"):
             st.caption(priority_label(gap))
             st.subheader(skill)
             st.write('**What to work on:** '+action)
@@ -228,6 +228,23 @@ def main():
         [role="option"]:hover, [role="option"][aria-selected="true"] {background:#e8f1ff !important;}
         .stApp [data-testid="stBadge"], .stApp [data-testid="stBadge"] *, .stApp span[data-baseweb="tag"] {background:#e8f1ff !important;color:#245da8 !important;}
         .stApp [data-testid="stVerticalBlockBorderWrapper"], .stApp [data-testid="stVerticalBlockBorderWrapper"] > div, .stApp [data-testid="stExpander"] details, .stApp [data-testid="stForm"] {background:#ffffff !important;border-color:#dbe7f3 !important;}
+        /* Light-mode cards: support both current and older Streamlit container DOMs. */
+        .stApp [data-testid="stVerticalBlockBorderWrapper"],
+        .stApp [data-testid="stVerticalBlock"][style*="border"],
+        .stApp [class*="st-key-card_"],
+        .stApp [class*="st-key-cc_development_"] {
+            background:#ffffff !important; border:1px solid #cbdcf0 !important;
+            border-radius:16px !important; padding:1rem 1.2rem !important;
+            box-shadow:0 3px 12px rgba(60,100,150,.08) !important;
+            box-sizing:border-box;
+        }
+        .stApp [class*="st-key-cc_development_"] {
+            background:#f0f7ff !important; border:1px solid #bfd6f1 !important;
+            border-left:4px solid #83b5ed !important;
+        }
+        .stApp [class*="st-key-cc_development_"] [data-testid="stCaptionContainer"] p {
+            color:#35649a !important;font-weight:600;
+        }
         .stApp [data-testid="stTable"] th {background:#eaf3ff !important;color:#243b53 !important;}
         .stApp [data-testid="stTable"] td {background:#ffffff !important;color:#243b53 !important;border-color:#dbe7f3 !important;}
         .stApp [data-testid="stMetric"] {background:#f0f6ff;border-radius:12px;padding:12px;}
