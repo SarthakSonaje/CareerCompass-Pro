@@ -5,6 +5,7 @@ from datetime import datetime
 import streamlit as st
 import altair as alt
 from careers import SKILLS, PROFILES, FIELDS
+from upgrade import EXAMPLES, RESOURCES, QUESTIONS, blended, compare_models
 from report_pdf import make_pdf
 from career_details import DETAILS
 from learning_plan import build_plan, plan_pdf
@@ -12,6 +13,7 @@ from skill_guidance import guidance, priority_label
 BASE=Path(__file__).resolve().parent
 LABELS=sorted(PROFILES)
 
+@st.cache_data
 def load():
     groups=defaultdict(list)
     with (BASE/'career_dataset.csv').open(encoding='utf-8-sig',newline='') as f:
@@ -66,7 +68,7 @@ PAGES = {
     'My results': ['Recommendations', 'Skill analytics', 'Career explorer & comparison'],
     'My learning plan': ['Learning roadmap', 'Development priorities', 'What-if simulator'],
     'Reports': ['Reports & history'],
-    'Career guidance': ['ML laboratory'],
+    'Career guidance': ['ML laboratory', 'Career quiz', 'Course finder', 'Feedback'],
 }
 
 def navigate(group, page=None):
@@ -210,7 +212,7 @@ def main():
     else:
         page=PAGES[group][0]
     if page!='Mission control':
-        st.title({'Student profile & assessment':'Tell us about your skills','Recommendations':'Your career recommendations','Skill analytics':'Understand your skill gaps','Career explorer & comparison':'Compare career paths','Learning roadmap':'Your learning roadmap','Development priorities':'Plan your skill improvements','What-if simulator':'Explore future possibilities','Reports & history':'Your reports','ML laboratory':'Your career guidance hub','Career directory':'Explore career opportunities'}[page])
+        st.title({'Student profile & assessment':'Tell us about your skills','Recommendations':'Your career recommendations','Skill analytics':'Understand your skill gaps','Career explorer & comparison':'Compare career paths','Learning roadmap':'Your learning roadmap','Development priorities':'Plan your skill improvements','What-if simulator':'Explore future possibilities','Reports & history':'Your reports','ML laboratory':'Your career guidance hub','Career directory':'Explore career opportunities','Career quiz':'Knowledge check','Course finder':'Learning resources','Feedback':'Feedback and privacy'}[page])
         if group in ('My results','My learning plan','Reports') and not st.session_state.history:
             st.info('You are viewing example ratings. Complete your assessment for personalized results.')
             st.button('Complete my assessment',on_click=navigate,args=('My assessment',),key='assessment_prompt')
@@ -260,7 +262,7 @@ def main():
             st.text_input('Display name (optional)',key='student_name'); st.selectbox('Education level',['School','Undergraduate','Postgraduate','Other'],key='education')
             st.divider()
             st.subheader('Your interests')
-            st.multiselect('Interests (for reflection, not model input)',sorted(set(FIELDS.values())),key='interests')
+            st.multiselect('Career fields you enjoy',sorted(set(FIELDS.values())),key='interests')
             st.selectbox('Which activity interests you most?',['Building applications','Analyzing data','Designing interfaces','Troubleshooting systems','Helping people','Scientific research','Teaching','Writing and media','Building physical structures','Managing finances'],key='quiz')
             st.divider()
             st.subheader('Your skill ratings')
@@ -268,12 +270,19 @@ def main():
             for title,indices in [('Technology and analytical skills',range(0,10)),('Science and practical skills',range(10,14)),('People and professional skills',range(14,22))]:
                 with st.expander(title,expanded=True):
                     cols=st.columns(2)
-                    for j,i in enumerate(indices): values.append(cols[j%2].slider(SKILLS[i],0,10,x[i],key='skill_'+SKILLS[i]))
+                    for j,i in enumerate(indices):
+                        choice=cols[j%2].selectbox(SKILLS[i], ['Not sure']+list(range(11)),index=x[i]+1 if st.session_state.history else 0,key='skill_'+SKILLS[i],help=f'Example: {EXAMPLES[i]}. 0 = no experience; 5 = can do with help; 10 = can do independently at an advanced level.')
+                        values.append(choice)
+            st.caption('Not sure answers use a neutral rating of 5; revisit them after practice.')
             if st.form_submit_button('Save assessment and view next step',type='primary'):
-                st.session_state.skills=values; st.session_state.history.append({'Time':datetime.now().isoformat(timespec='seconds'),'Skills':values,'K':k,'Weighted':weighted,'Results':predict(values,train,k,weighted)[:3]}); st.success('Assessment saved.')
+                st.session_state['answered_count']=sum(v!='Not sure' for v in values); values=[5 if v=='Not sure' else v for v in values]; st.session_state['saved_interests']=list(st.session_state.interests); st.session_state.skills=values; st.session_state.history.append({'Time':datetime.now().isoformat(timespec='seconds'),'Skills':values,'K':k,'Weighted':weighted,'Results':predict(values,train,k,weighted)[:3]}); st.success('Assessment saved.')
         if st.session_state.history:
+            st.progress(st.session_state.get('answered_count',22)/22,text=f"{st.session_state.get('answered_count',22)}/22 skills rated confidently")
             st.button('View my career recommendations →',type='primary',on_click=navigate,args=('My results','Recommendations'))
     elif page=='Recommendations':
+        st.subheader('Skills and interests shortlist')
+        st.table([{'Career':c,'Combined score':f'{v:.1%}','Interest match':FIELDS[c] in st.session_state.get('saved_interests',[])} for c,v in blended(ranked,st.session_state.get('saved_interests',[]))[:3]])
+        st.caption('With interests selected: 80% KNN vote share + 20% selected field indicator. This is a heuristic, not a probability. The original ML results below remain separate.')
         if not any(x): st.warning('Start with introductory skills before interpreting predictions.')
         for rank,(c,p) in enumerate(ranked[:3],1):
             with st.container(border=True,key=f"card_result_{rank}"):
@@ -301,6 +310,10 @@ def main():
         c=st.selectbox('Career target',LABELS,index=LABELS.index(best)); st.metric('Illustrative readiness index',f'{readiness(x,c):.0%}')
         st.bar_chart([{'Skill':s,'Current':v,'Target':t} for s,v,t in zip(SKILLS,x,PROFILES[c][0])],x='Skill',y=['Current','Target'])
         development_section(x,c)
+        st.subheader('Next milestones')
+        for skill,gap in gaps(x,c)[:3]:
+            if gap: st.write(f'• Practice {skill}: aim to close the illustrative {gap}-point gap.')
+        st.write('Portfolio milestone: '+DETAILS[c][3])
     elif page=='Career explorer & comparison':
         field=st.selectbox('Explore a sector',['All sectors']+sorted(set(FIELDS.values())))
         available=[c for c in LABELS if field=='All sectors' or FIELDS[c]==field]
@@ -334,6 +347,9 @@ def main():
         for i in range(start,end):
             topic,tasks=weeks[i]; count=sum(i*7+j+1 in done for j in range(len(tasks)))
             with st.expander(f'Week {i+1} | {topic} | {count}/{len(tasks)} completed',expanded=i==start):
+                name,url=RESOURCES[FIELDS[c]]
+                st.markdown(f'Learning resource directory: [{name}]({url}) — search for {topic}.')
+                st.write('Weekly assignment: produce a small artifact demonstrating '+topic+'.')
                 for j,task in enumerate(tasks):
                     day=i*7+j+1; key=f'daily_{c}_{day}'
                     def update_day(day=day,key=key,done=done):
@@ -358,6 +374,24 @@ def main():
             with action_col:
                 st.button('Open simulator →',on_click=navigate,args=('My learning plan','What-if simulator'),use_container_width=True)
         st.button('View my report →',on_click=navigate,args=('Reports',),type='primary')
+    elif page=='Career quiz':
+        st.write('A short general knowledge check, separate from career scores.')
+        with st.form('knowledge_quiz'):
+            answers=[st.radio(q,opts,index=None,key=f'knowledge_{i}') for i,(skill,q,opts,correct) in enumerate(QUESTIONS)]
+            if st.form_submit_button('Check answers'):
+                st.metric('Correct answers',f'{sum(a==opts[correct] for a,(_,_,opts,correct) in zip(answers,QUESTIONS))}/{len(QUESTIONS)}')
+                for a,(skill,q,opts,correct) in zip(answers,QUESTIONS): st.write(f'{skill}: correct answer — {opts[correct]}')
+    elif page=='Course finder':
+        c=st.selectbox('Choose a career',LABELS)
+        name,url=RESOURCES[FIELDS[c]]
+        st.markdown(f'Explore introductory learning at [{name}]({url}).')
+        st.write(PROFILES[c][1]); st.subheader('Suggested portfolio project'); st.write(DETAILS[c][3])
+        st.caption('Resource directories may include paid options; availability has not been verified.')
+    elif page=='Feedback':
+        st.write('Share feedback without including names or sensitive information.')
+        rating=st.slider('Usefulness',1,5,3); comment=st.text_area('Suggestions')
+        st.download_button('Export feedback to share with project team',json.dumps({'rating':rating,'comment':comment}), 'feedback.json')
+        st.caption('Feedback is exported locally, not submitted to a server. Assessment history and progress are session-only. Optional display names appear in reports. This academic prototype is not professional career advice.')
     elif page=='ML laboratory':
         st.write('Turn your recommendations into informed decisions. Explore the work, qualifications and practical next steps before choosing a direction.')
         if st.session_state.history:
@@ -388,6 +422,12 @@ def main():
             with st.expander(q): st.write(answer)
         with st.expander('Academic model evaluation (for project reviewers)'):
             st.write('These checks measure how well the model classifies synthetic examples, not how accurately it predicts real career success.')
+            if st.button('Compare four ML algorithms'):
+                with st.spinner('Training and evaluating models...'):
+                    st.session_state['comparison']=compare_models(train,test)
+            if 'comparison' in st.session_state:
+                st.dataframe(st.session_state['comparison'],hide_index=True)
+                st.caption('Same held-out synthetic test split; macro-averaged metrics. Benchmark KNN uses standard distance weights, unlike the app custom voting rule.')
             if st.button('Check model performance'):
                 with st.spinner('Evaluating example profiles...'):
                     a,_,_=evaluate(train,test,k,weighted)

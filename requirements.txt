@@ -1,3 +1,5 @@
 streamlit>=1.48
 altair
 reportlab
+
+scikit-learn>=1.3
