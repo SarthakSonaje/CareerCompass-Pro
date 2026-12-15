@@ -123,7 +123,6 @@ def main():
     if st.session_state.nav_group not in PAGES:
         st.session_state.nav_group = 'Home'
     st.sidebar.title('🧭 CareerCompass')
-    st.sidebar.caption('YOUR CAREER • YOUR NEXT STEP')
     st.sidebar.divider()
     group=st.session_state.nav_group
     for name in PAGES:
@@ -132,9 +131,8 @@ def main():
     if st.session_state.history:
         st.sidebar.success('Assessment complete')
     with st.container(key='theme_dock'):
-        theme=st.segmented_control('Appearance',['Dark','Light'],default='Dark',key='theme_choice',label_visibility='collapsed') or 'Dark'
-    st.caption('CAREERCOMPASS / '+group.upper())
-    bg,panel,fg,accent,muted,border = {'Dark':('#101827','#19263a','#edf4ff','#2563eb','#b6c6dc','#34465e'),'Light':('#f3f6fc','#ffffff','#14243a','#175ac6','#52657d','#d6e0ee')}[theme]
+        theme=st.segmented_control('Appearance',['Dark','Light'],default='Light',key='theme_choice',label_visibility='collapsed') or 'Light'
+    bg,panel,fg,accent,muted,border = {'Dark':('#101827','#19263a','#edf4ff','#2563eb','#b6c6dc','#34465e'),'Light':('#f8fbff','#ffffff','#243b53','#3478d4','#52677f','#dbe7f3')}[theme]
     soft = '#e8f1ff' if theme == 'Light' else '#24364e'
     st.markdown(f'''<style>
     :root {{color-scheme:{theme.lower()};}}
@@ -165,7 +163,7 @@ def main():
     .stApp [data-testid="stSegmentedControl"] button {{background:{panel};color:{fg};border-color:{border};}}
     .stApp [data-testid="stSegmentedControl"] button[aria-pressed="true"] {{background:{accent};color:white;}}
     .stApp [data-testid="stSegmentedControl"] button[aria-pressed="true"] p {{color:white;}}
-    .block-container {{max-width:1120px;padding-top:5.5rem;padding-bottom:3rem;}}
+    .block-container {{max-width:1120px;padding-top:4.2rem;padding-bottom:2rem;}}
 
     /* Override native widget surfaces as well as their nested BaseWeb elements. */
     .stApp [data-baseweb="input"], .stApp [data-baseweb="input"] > div,
@@ -203,11 +201,43 @@ def main():
     [data-testid="stButtonGroup"] button p {{color:inherit !important;}}
     [data-testid="stSidebarCollapseButton"] button, [data-testid="stSidebarCollapsedControl"] button {{color:{fg} !important;}}
     [data-baseweb="tag"] {{background:{soft} !important;color:{fg} !important;}}
+
+    /* Consistent contrast for both themes, including nested widget surfaces. */
+    .stApp [data-testid="stCaptionContainer"], .stApp [data-testid="stCaptionContainer"] * {{color:{muted} !important;opacity:1 !important;}}
+    .stApp [data-testid="stVerticalBlockBorderWrapper"], .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] [data-testid="stBadge"]) {{border-color:{border};}}
+    .stApp [data-testid="stVerticalBlockBorderWrapper"] {{background:{panel} !important;box-shadow:0 3px 14px #14243a0c;}}
+    .stApp [data-baseweb="select"] div {{background-color:{panel} !important;color:{fg} !important;}}
+    .stApp [data-baseweb="select"] svg {{color:{accent} !important;fill:currentColor !important;}}
+    .stApp [data-testid="stBadge"], .stApp [data-testid="stBadge"] * {{background:{soft} !important;color:{fg} !important;opacity:1 !important;}}
+    .cc-direction {{display:inline-block;background:{accent};color:#ffffff !important;font-size:0.85rem;font-weight:750;letter-spacing:0.08em;padding:0.65rem 1rem;border-radius:10px;box-shadow:0 4px 12px #2563eb30;margin-bottom:0.5rem;}}
+    .stApp button[kind^="secondary"] {{background:{panel} !important;color:{fg} !important;border:1px solid {border} !important;}}
+    .stApp button[kind^="secondary"]:hover {{background:{soft} !important;border-color:{accent} !important;}}
+    [data-testid="stSidebarCollapseButton"], [data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"] {{color:{fg} !important;opacity:1 !important;}}
+    [data-testid="stSidebarCollapseButton"] *, [data-testid="stSidebarCollapsedControl"] *, [data-testid="collapsedControl"] * {{color:{fg} !important;opacity:1 !important;}}
+    [data-testid="stSidebarCollapseButton"] svg, [data-testid="stSidebarCollapsedControl"] svg, [data-testid="collapsedControl"] svg {{fill:currentColor !important;}}
     </style>''',unsafe_allow_html=True)
+    if theme == 'Light':
+        st.markdown("""<style>
+        :root, .stApp, [data-testid="stApp"] {color-scheme:light; --background-color:#f8fbff; --secondary-background-color:#ffffff; --text-color:#243b53; --primary-color:#3478d4;}
+        [data-testid="stSidebar"] {background:#f0f6ff !important;}
+        [data-testid="stHeader"] {background:#f8fbff !important;}
+        .stApp [data-baseweb="select"], .stApp [data-baseweb="select"] *, .stApp [data-baseweb="input"] *, .stApp [data-baseweb="base-input"] *, .stApp [data-baseweb="textarea"] * {background-color:#ffffff !important;color:#243b53 !important;border-color:#dbe7f3 !important;}
+        .stApp [data-baseweb="select"] svg {color:#3478d4 !important;fill:currentColor !important;}
+        [data-baseweb="popover"], [data-baseweb="popover"] [role="listbox"], [data-baseweb="menu"], [data-baseweb="menu"] *, [role="option"] {background-color:#ffffff !important;color:#243b53 !important;}
+        [role="option"]:hover, [role="option"][aria-selected="true"] {background:#e8f1ff !important;}
+        .stApp [data-testid="stBadge"], .stApp [data-testid="stBadge"] *, .stApp span[data-baseweb="tag"] {background:#e8f1ff !important;color:#245da8 !important;}
+        .stApp [data-testid="stVerticalBlockBorderWrapper"], .stApp [data-testid="stVerticalBlockBorderWrapper"] > div, .stApp [data-testid="stExpander"] details, .stApp [data-testid="stForm"] {background:#ffffff !important;border-color:#dbe7f3 !important;}
+        .stApp [data-testid="stTable"] th {background:#eaf3ff !important;color:#243b53 !important;}
+        .stApp [data-testid="stTable"] td {background:#ffffff !important;color:#243b53 !important;border-color:#dbe7f3 !important;}
+        .stApp [data-testid="stMetric"] {background:#f0f6ff;border-radius:12px;padding:12px;}
+        .stApp .cc-direction {background:#e4efff !important;color:#245da8 !important;box-shadow:none;letter-spacing:.02em;text-transform:none;}
+        .stApp button[kind^="primary"] {background:#3478d4 !important;border-color:#3478d4 !important;color:white !important;}
+        .stApp button[kind^="primary"]:hover {background:#2868bd !important;}
+        .stApp [data-testid="stButtonGroup"] button[aria-pressed="true"], .stApp button[kind="segmented_controlActive"], .stApp button[kind="pillsActive"] {background:#e0edff !important;color:#245da8 !important;border-color:#a9c9f5 !important;}
+        .stApp [data-testid="stButtonGroup"] button[aria-pressed="true"] p {color:#245da8 !important;}
+        </style>""",unsafe_allow_html=True)
     k, weighted = 25, True
     x=st.session_state.skills; ranked=predict(x,train,k,weighted); best=ranked[0][0]
-    if group!='Home':
-        st.button('← Home',key='back_home',on_click=navigate,args=('Home',))
     if len(PAGES[group])>1:
         page=st.segmented_control('Choose a view',PAGES[group],default=PAGES[group][0],key='sub_'+group,label_visibility='collapsed') or PAGES[group][0]
     else:
@@ -219,7 +249,7 @@ def main():
             st.button('Complete my assessment',on_click=navigate,args=('My assessment',),key='assessment_prompt')
     if page=='Mission control':
         with st.container(border=True):
-            st.badge('FIND YOUR DIRECTION',color='blue')
+            st.markdown('<span class="cc-direction">Find your direction</span>', unsafe_allow_html=True)
             st.title('Discover your potential. Design your future.')
             st.write('Explore what different careers actually involve, discover your strengths and turn your next step into a practical learning plan.')
             left,right=st.columns(2)
@@ -492,7 +522,7 @@ def main():
             st.info('No saved assessments yet. Complete your skill assessment to build your history.')
         st.caption('History is kept only during the current session unless exported.')
 
-    st.divider()
-    st.caption('Academic prototype using synthetic data. Model vote shares and readiness indices are illustrative, not validated career assessments.')
+    if page=='ML laboratory':
+        st.caption('Academic prototype using synthetic data. Model vote shares and readiness indices are illustrative, not validated career assessments.')
 
 if __name__=='__main__': main()
