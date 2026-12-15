@@ -256,6 +256,21 @@ def main():
         .stApp button[kind^="primary"]:hover {background:#2868bd !important;}
         .stApp [data-testid="stButtonGroup"] button[aria-pressed="true"], .stApp button[kind="segmented_controlActive"], .stApp button[kind="pillsActive"] {background:#e0edff !important;color:#245da8 !important;border-color:#a9c9f5 !important;}
         .stApp [data-testid="stButtonGroup"] button[aria-pressed="true"] p {color:#245da8 !important;}
+
+        /* Shared card system for every page, including native forms and expanders. */
+        .stApp [class*="st-key-card_"], .stApp [class*="st-key-cc_development_"] {
+            background:#ffffff !important; border:1px solid #c4d8ee !important;
+            border-radius:16px !important; padding:1rem 1.25rem !important;
+            box-shadow:0 3px 12px rgba(60,100,150,.08) !important;
+        }
+        .stApp [class*="st-key-card_group_"], .stApp [class*="st-key-cc_development_"] {background:#f0f7ff !important;}
+        .stApp [data-testid="stExpander"] details, .stApp [data-testid="stForm"] {
+            background:#ffffff !important; border:1px solid #c4d8ee !important;
+            border-radius:14px !important; box-shadow:0 3px 10px rgba(60,100,150,.07) !important;
+        }
+        .stApp [data-testid="stExpander"] summary, .stApp [data-testid="stExpander"] summary > div {background:#edf5ff !important; color:#243b53 !important; border-radius:12px !important;}
+        .stApp [data-testid="stMetric"] {background:#eef6ff !important; border:1px solid #d1e2f5 !important; border-radius:12px !important; padding:12px !important;}
+        .stApp [data-testid="stTable"], .stApp [data-testid="stDataFrame"], .stApp [data-testid="stVegaLiteChart"], .stApp [data-testid="stArrowVegaLiteChart"] {background:#ffffff !important; border:1px solid #d1e2f5 !important; border-radius:12px !important; padding:8px !important; box-sizing:border-box;}
         </style>""",unsafe_allow_html=True)
     k, weighted = 25, True
     x=st.session_state.skills; ranked=predict(x,train,k,weighted); best=ranked[0][0]
@@ -269,7 +284,7 @@ def main():
             st.info('You are viewing example ratings. Complete your assessment for personalized results.')
             st.button('Complete my assessment',on_click=navigate,args=('My assessment',),key='assessment_prompt')
     if page=='Mission control':
-        with st.container(border=True):
+        with st.container(border=True,key="card_section_1"):
             st.markdown('<span class="cc-direction">Find your direction</span>', unsafe_allow_html=True)
             st.title('Discover your potential. Design your future.')
             st.write('Explore what different careers actually involve, discover your strengths and turn your next step into a practical learning plan.')
@@ -300,9 +315,10 @@ def main():
                 with action_col:
                     st.button('Explore '+field,key='field_'+field,on_click=open_field,args=(field,),use_container_width=True)
     elif page=='Career directory':
-        field=st.selectbox('Career field',['All sectors']+sorted(set(FIELDS.values())),key='directory_field')
-        query=st.text_input('Search careers',placeholder='Try design, engineering or science')
-        available=[c for c in LABELS if (field=='All sectors' or FIELDS[c]==field) and query.lower() in (c+' '+FIELDS[c]).lower()]
+        with st.container(border=True,key="card_group_0"):
+            field=st.selectbox('Career field',['All sectors']+sorted(set(FIELDS.values())),key='directory_field')
+            query=st.text_input('Search careers',placeholder='Try design, engineering or science')
+            available=[c for c in LABELS if (field=='All sectors' or FIELDS[c]==field) and query.lower() in (c+' '+FIELDS[c]).lower()]
         if not available: st.info('No careers found. Try a different search.')
         for c in available:
             with st.expander(c+' · '+FIELDS[c]):
@@ -332,16 +348,17 @@ def main():
             st.progress(st.session_state.get('answered_count',22)/22,text=f"{st.session_state.get('answered_count',22)}/22 skills rated confidently")
             st.button('View my career recommendations →',type='primary',on_click=navigate,args=('My results','Recommendations'))
     elif page=='Recommendations':
-        st.subheader('Skills and interests shortlist')
-        st.table([{'Career':c,'Combined score':f'{v:.1%}','Interest match':FIELDS[c] in st.session_state.get('saved_interests',[])} for c,v in blended(ranked,st.session_state.get('saved_interests',[]))[:3]])
-        st.caption('With interests selected: 80% KNN vote share + 20% selected field indicator. This is a heuristic, not a probability. The original ML results below remain separate.')
+        with st.container(border=True,key="card_group_1"):
+            st.subheader('Skills and interests shortlist')
+            st.table([{'Career':c,'Combined score':f'{v:.1%}','Interest match':FIELDS[c] in st.session_state.get('saved_interests',[])} for c,v in blended(ranked,st.session_state.get('saved_interests',[]))[:3]])
+            st.caption('With interests selected: 80% KNN vote share + 20% selected field indicator. This is a heuristic, not a probability. The original ML results below remain separate.')
         if not any(x): st.warning('Start with introductory skills before interpreting predictions.')
         for rank,(c,p) in enumerate(ranked[:3],1):
             with st.container(border=True,key=f"card_result_{rank}"):
                 st.markdown(f'<span class="cc-label cc-{"top" if rank==1 else "option"}">{"TOP SUGGESTION" if rank==1 else f"OPTION {rank:02}"}</span>', unsafe_allow_html=True); st.subheader(c); st.metric('Model vote share',f'{p:.1%}'); st.progress(p); st.write(DETAILS[c][0])
         st.caption('Model support is based on synthetic examples, not a probability of career success.')
         for c,p in ranked[:3]:
-            with st.container(border=True):
+            with st.container(border=True,key="card_section_2"):
                 st.subheader(c)
                 show_details(c)
                 targets=PROFILES[c][0]
@@ -359,36 +376,45 @@ def main():
             st.dataframe([{'Training row':i+1,'Career':c,'Euclidean distance':round(math.sqrt(d),3),'Vote weight':round(1/(1+math.sqrt(d)) if weighted else 1,3)} for d,i,c in nearest])
 
     elif page=='Skill analytics':
-        c=st.selectbox('Career target',LABELS,index=LABELS.index(best)); st.metric('Illustrative readiness index',f'{readiness(x,c):.0%}')
-        st.bar_chart([{'Skill':s,'Current':v,'Target':t} for s,v,t in zip(SKILLS,x,PROFILES[c][0])],x='Skill',y=['Current','Target'])
+        with st.container(border=True,key="card_group_2"):
+            c=st.selectbox('Career target',LABELS,index=LABELS.index(best)); st.metric('Illustrative readiness index',f'{readiness(x,c):.0%}')
+            st.bar_chart([{'Skill':s,'Current':v,'Target':t} for s,v,t in zip(SKILLS,x,PROFILES[c][0])],x='Skill',y=['Current','Target'])
         development_section(x,c)
-        st.subheader('Next milestones')
-        for skill,gap in gaps(x,c)[:3]:
-            if gap: st.write(f'• Practice {skill}: aim to close the illustrative {gap}-point gap.')
-        st.write('Portfolio milestone: '+DETAILS[c][3])
+        with st.container(border=True,key="card_group_3"):
+            st.subheader('Next milestones')
+            for skill,gap in gaps(x,c)[:3]:
+                if gap: st.write(f'• Practice {skill}: aim to close the illustrative {gap}-point gap.')
+            st.write('Portfolio milestone: '+DETAILS[c][3])
     elif page=='Career explorer & comparison':
-        field=st.selectbox('Explore a sector',['All sectors']+sorted(set(FIELDS.values())))
-        available=[c for c in LABELS if field=='All sectors' or FIELDS[c]==field]
-        selected=st.multiselect('Compare careers',available,default=available[:2])
-        for c in selected: st.subheader(c); st.write(PROFILES[c][1]); st.progress(readiness(x,c),text='Illustrative readiness')
-        if selected: st.table([{'Skill':s,**{c:PROFILES[c][0][i] for c in selected}} for i,s in enumerate(SKILLS)])
+        with st.container(border=True,key="card_group_4"):
+            field=st.selectbox('Explore a sector',['All sectors']+sorted(set(FIELDS.values())))
+            available=[c for c in LABELS if field=='All sectors' or FIELDS[c]==field]
+            selected=st.multiselect('Compare careers',available,default=available[:2])
+        for i,c in enumerate(selected):
+            with st.container(border=True,key=f'card_compare_{i}'):
+                st.subheader(c); st.write(PROFILES[c][1]); st.progress(readiness(x,c),text='Illustrative readiness')
+        with st.container(border=True,key="card_group_5"):
+            if selected: st.table([{'Skill':s,**{c:PROFILES[c][0][i] for c in selected}} for i,s in enumerate(SKILLS)])
     elif page=='What-if simulator':
-        cols=st.columns(2); changed=[cols[i%2].slider(s,0,10,x[i],key='sim_'+s) for i,s in enumerate(SKILLS)]
-        before=dict(ranked); after=dict(predict(changed,train,k,weighted)); st.bar_chart([{'Career':c,'Before':before.get(c,0),'After':after.get(c,0)} for c in LABELS],x='Career',y=['Before','After']); st.write('Simulated top career:',max(after,key=after.get)); st.caption('Simulation does not change your saved assessment.')
+        with st.container(border=True,key="card_group_6"):
+            cols=st.columns(2); changed=[cols[i%2].slider(s,0,10,x[i],key='sim_'+s) for i,s in enumerate(SKILLS)]
+            before=dict(ranked); after=dict(predict(changed,train,k,weighted)); st.bar_chart([{'Career':c,'Before':before.get(c,0),'After':after.get(c,0)} for c in LABELS],x='Career',y=['Before','After']); st.write('Simulated top career:',max(after,key=after.get)); st.caption('Simulation does not change your saved assessment.')
     elif page=='Development priorities':
-        c=st.selectbox('Choose a target career',LABELS,index=LABELS.index(best))
+        with st.container(border=True,key="card_group_7"):
+            c=st.selectbox('Choose a target career',LABELS,index=LABELS.index(best))
         development_section(x,c)
     elif page=='Learning roadmap':
-        c=st.selectbox('Target career',LABELS,index=LABELS.index(best),key='road_target'); priority=[s for s,g in gaps(x,c) if g][:3]
-        minutes=st.select_slider('Daily study time (minutes)',options=[30,45,60,90,120],value=60,key='plan_minutes')
-        duration=st.selectbox('How long would you like to study?', ['3 months','6 months','1 year','2 years','3 years','4 years','Custom duration'],key='road_duration')
-        months=st.slider('Number of months',3,48,12,key='custom_plan_months') if duration=='Custom duration' else {'3 months':3,'6 months':6,'1 year':12,'2 years':24,'3 years':36,'4 years':48}[duration]
-        days=round(months*365/12) if months!=3 else 90
-        st.caption('Choose a pace that fits your schedule. Longer plans add practice and review, not formal qualifications. Maximum: 48 months.')
+        with st.container(border=True,key="card_group_8"):
+            c=st.selectbox('Target career',LABELS,index=LABELS.index(best),key='road_target'); priority=[s for s,g in gaps(x,c) if g][:3]
+            minutes=st.select_slider('Daily study time (minutes)',options=[30,45,60,90,120],value=60,key='plan_minutes')
+            duration=st.selectbox('How long would you like to study?', ['3 months','6 months','1 year','2 years','3 years','4 years','Custom duration'],key='road_duration')
+            months=st.slider('Number of months',3,48,12,key='custom_plan_months') if duration=='Custom duration' else {'3 months':3,'6 months':6,'1 year':12,'2 years':24,'3 years':36,'4 years':48}[duration]
+            days=round(months*365/12) if months!=3 else 90
+            st.caption('Choose a pace that fits your schedule. Longer plans add practice and review, not formal qualifications. Maximum: 48 months.')
         weeks=build_plan(c,priority,DETAILS[c][3],days)
         progress=st.session_state.setdefault('daily_plan_progress',{})
         done=progress.setdefault((c,months),set()) if months!=3 else progress.setdefault(c,set())
-        with st.container(border=True):
+        with st.container(border=True,key="card_section_3"):
             st.markdown(f'<span class="cc-label cc-plan">{months}-MONTH PLAN</span>', unsafe_allow_html=True)
             st.subheader(c)
             a,b,d=st.columns(3)
@@ -438,25 +464,30 @@ def main():
     elif page=='Career quiz':
         st.write('A short general knowledge check, separate from career scores.')
         with st.form('knowledge_quiz'):
-            answers=[st.radio(q,opts,index=None,key=f'knowledge_{i}') for i,(skill,q,opts,correct) in enumerate(QUESTIONS)]
+            answers=[]
+            for i,(skill,q,opts,correct) in enumerate(QUESTIONS):
+                with st.container(border=True,key=f'card_quiz_{i}'):
+                    answers.append(st.radio(q,opts,index=None,key=f'knowledge_{i}'))
             if st.form_submit_button('Check answers'):
                 st.metric('Correct answers',f'{sum(a==opts[correct] for a,(_,_,opts,correct) in zip(answers,QUESTIONS))}/{len(QUESTIONS)}')
                 for a,(skill,q,opts,correct) in zip(answers,QUESTIONS): st.write(f'{skill}: correct answer — {opts[correct]}')
     elif page=='Course finder':
-        c=st.selectbox('Choose a career',LABELS)
-        name,url=RESOURCES[FIELDS[c]]
-        st.markdown(f'Explore introductory learning at [{name}]({url}).')
-        st.write(PROFILES[c][1]); st.subheader('Suggested portfolio project'); st.write(DETAILS[c][3])
-        st.caption('Resource directories may include paid options; availability has not been verified.')
+        with st.container(border=True,key="card_group_9"):
+            c=st.selectbox('Choose a career',LABELS)
+            name,url=RESOURCES[FIELDS[c]]
+            st.markdown(f'Explore introductory learning at [{name}]({url}).')
+            st.write(PROFILES[c][1]); st.subheader('Suggested portfolio project'); st.write(DETAILS[c][3])
+            st.caption('Resource directories may include paid options; availability has not been verified.')
     elif page=='Feedback':
-        st.write('Share feedback without including names or sensitive information.')
-        rating=st.slider('Usefulness',1,5,3); comment=st.text_area('Suggestions')
-        st.download_button('Export feedback to share with project team',json.dumps({'rating':rating,'comment':comment}), 'feedback.json')
-        st.caption('Feedback is exported locally, not submitted to a server. Assessment history and progress are session-only. Optional display names appear in reports. This academic prototype is not professional career advice.')
+        with st.container(border=True,key="card_group_10"):
+            st.write('Share feedback without including names or sensitive information.')
+            rating=st.slider('Usefulness',1,5,3); comment=st.text_area('Suggestions')
+            st.download_button('Export feedback to share with project team',json.dumps({'rating':rating,'comment':comment}), 'feedback.json')
+            st.caption('Feedback is exported locally, not submitted to a server. Assessment history and progress are session-only. Optional display names appear in reports. This academic prototype is not professional career advice.')
     elif page=='ML laboratory':
         st.write('Turn your recommendations into informed decisions. Explore the work, qualifications and practical next steps before choosing a direction.')
         if st.session_state.history:
-            with st.container(border=True):
+            with st.container(border=True,key="card_section_4"):
                 st.caption('YOUR TOP SUGGESTION')
                 st.subheader(best)
                 show_details(best)
@@ -506,7 +537,7 @@ def main():
     else:
         st.write('Review your career suggestions and keep a copy of your learning priorities.')
         priority = [(skill, gap) for skill, gap in gaps(x, best) if gap > 0]
-        with st.container(border=True):
+        with st.container(border=True,key="card_section_5"):
             st.caption('CURRENT CAREER REPORT')
             st.subheader(best)
             left, right = st.columns(2)
@@ -514,8 +545,9 @@ def main():
             right.metric('Target skill coverage', f'{readiness(x, best):.0%}')
             st.progress(ranked[0][1])
             st.write(PROFILES[best][1])
-        st.subheader('Career recommendations')
-        st.table([{'Rank': i, 'Career': c, 'Model support': f'{v:.1%}'} for i, (c,v) in enumerate(ranked[:3], 1)])
+        with st.container(border=True,key="card_group_11"):
+            st.subheader('Career recommendations')
+            st.table([{'Rank': i, 'Career': c, 'Model support': f'{v:.1%}'} for i, (c,v) in enumerate(ranked[:3], 1)])
         development_section(x,best)
         st.download_button('Download professional PDF report', make_pdf(st.session_state.get('student_name',''),x,ranked,SKILLS,PROFILES,priority,k,weighted), 'CareerCompass_Report.pdf', mime='application/pdf',type='primary')
         st.divider()
