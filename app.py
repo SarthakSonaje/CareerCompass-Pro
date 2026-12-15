@@ -112,7 +112,7 @@ def development_section(x,c):
             st.write('**Evidence of progress:** '+evidence)
     st.write('**Career-specific project:** '+DETAILS[c][3])
     st.caption('Priorities are based on self-ratings and illustrative career profiles, not employer requirements.')
-    st.button('Open your 90-day development plan',key='development_'+c,on_click=open_plan,args=(c,))
+    st.button('Open your personalized development plan',key='development_'+c,on_click=open_plan,args=(c,))
 
 def main():
     st.set_page_config(page_title='CareerCompass | Career guidance',page_icon='🧭',layout='wide',initial_sidebar_state='expanded')
@@ -192,6 +192,7 @@ def main():
     .stApp [data-testid="stSidebarCollapseButton"] svg, .stApp [data-testid="stSidebarCollapsedControl"] svg, [data-testid="stSidebarCollapsedControl"] svg {{color:{fg} !important;fill:currentColor !important;}}
     [data-testid="stAppViewerBadge"], [data-testid="stAppViewerBadgeContainer"], [data-testid="stManageAppButton"], [data-testid="stManageApp"], [class*="viewerBadge"], [class*="manageApp"], button[aria-label="Manage app"], button[title="Manage app"] {{display:none !important;}}
 
+    [class*="viewerBadge"], [class*="ViewerBadge"], [data-testid*="ViewerBadge"], [data-testid*="viewerBadge"], [class*="profileBadge"], [data-testid="stAppCreatorBadge"] {{display:none !important;visibility:hidden !important;}}
     [data-testid="stApp"], .stApp {{ --background-color:{bg}; --secondary-background-color:{panel}; --text-color:{fg}; --primary-color:{accent}; }}
     [data-baseweb="select"] > div, [data-baseweb="select"] > div > div, [data-baseweb="select"] > div > div > div, [data-baseweb="input"], [data-baseweb="base-input"] {{background:{panel} !important; color:{fg} !important; border-color:{border} !important;}}
     [data-baseweb="select"] svg {{background:transparent !important;color:{fg} !important;}}
@@ -329,21 +330,30 @@ def main():
     elif page=='Learning roadmap':
         c=st.selectbox('Target career',LABELS,index=LABELS.index(best),key='road_target'); priority=[s for s,g in gaps(x,c) if g][:3]
         minutes=st.select_slider('Daily study time (minutes)',options=[30,45,60,90,120],value=60,key='plan_minutes')
-        weeks=build_plan(c,priority,DETAILS[c][3])
+        duration=st.selectbox('How long would you like to study?', ['3 months','6 months','1 year','2 years','3 years','4 years','Custom duration'],key='road_duration')
+        months=st.slider('Number of months',3,48,12,key='custom_plan_months') if duration=='Custom duration' else {'3 months':3,'6 months':6,'1 year':12,'2 years':24,'3 years':36,'4 years':48}[duration]
+        days=round(months*365/12) if months!=3 else 90
+        st.caption('Choose a pace that fits your schedule. Longer plans add practice and review, not formal qualifications. Maximum: 48 months.')
+        weeks=build_plan(c,priority,DETAILS[c][3],days)
         progress=st.session_state.setdefault('daily_plan_progress',{})
-        done=progress.setdefault(c,set())
+        done=progress.setdefault((c,months),set()) if months!=3 else progress.setdefault(c,set())
         with st.container(border=True):
-            st.badge('90-DAY PLAN',color='blue')
+            st.badge(f'{months}-MONTH PLAN',color='blue')
             st.subheader(c)
             a,b,d=st.columns(3)
-            a.metric('Days completed',f'{len(done)}/90'); b.metric('Days remaining',90-len(done)); d.metric('Study hours planned',f'{90*minutes/60:g}')
-            st.progress(len(done)/90)
+            a.metric('Days completed',f'{len(done)}/{days}'); b.metric('Days remaining',days-len(done)); d.metric('Study hours planned',f'{days*minutes/60:g}')
+            st.progress(len(done)/days)
             st.write('Priority skills: '+(', '.join(priority) or 'Core skill review'))
             st.caption('Progress is saved for this session only. Suggested learning activities are not a professional qualification.')
-        st.download_button('Download / print 90-day plan (PDF)',plan_pdf(c,weeks,done,minutes),file_name='CareerCompass_90_day_plan.pdf',mime='application/pdf',type='primary')
+        if st.button('Prepare learning plan PDF',key=f'prepare_{c}_{months}'):
+            st.session_state['prepared_roadmap']=(c,months,minutes,frozenset(done),plan_pdf(c,weeks,done,minutes))
+        prepared=st.session_state.get('prepared_roadmap')
+        if prepared and prepared[:4]==(c,months,minutes,frozenset(done)):
+            st.download_button('Download / print learning plan (PDF)',prepared[4],file_name=f'CareerCompass_{months}_month_plan.pdf',mime='application/pdf',type='primary')
         st.caption('Open the downloaded PDF and press Ctrl+P to print.')
-        phase=st.segmented_control('Learning phase',['Days 1–28 · Foundations','Days 29–56 · Practice','Days 57–90 · Portfolio'],default='Days 1–28 · Foundations',key='plan_phase_tabs') or 'Days 1–28 · Foundations'
-        start,end={'Days 1–28 · Foundations':(0,4),'Days 29–56 · Practice':(4,8),'Days 57–90 · Portfolio':(8,13)}[phase]
+        blocks=list(range(0,len(weeks),4))
+        start=st.selectbox('Choose learning weeks',blocks,format_func=lambda n:f'Weeks {n+1}–{min(n+4,len(weeks))}',key=f'plan_block_{c}_{months}')
+        end=min(start+4,len(weeks))
         for i in range(start,end):
             topic,tasks=weeks[i]; count=sum(i*7+j+1 in done for j in range(len(tasks)))
             with st.expander(f'Week {i+1} | {topic} | {count}/{len(tasks)} completed',expanded=i==start):
@@ -351,7 +361,7 @@ def main():
                 st.markdown(f'Learning resource directory: [{name}]({url}) — search for {topic}.')
                 st.write('Weekly assignment: produce a small artifact demonstrating '+topic+'.')
                 for j,task in enumerate(tasks):
-                    day=i*7+j+1; key=f'daily_{c}_{day}'
+                    day=i*7+j+1; key=f'daily_{c}_{months}_{day}'
                     def update_day(day=day,key=key,done=done):
                         if st.session_state[key]: done.add(day)
                         else: done.discard(day)

@@ -31,7 +31,7 @@ TOPICS = {
 'Lawyer':'Legal systems|Legal terminology|Case reading|Legal research|Statutory interpretation|Argument structure|Legal writing|Professional ethics|Judgment selection|Case summary|Citation review|Presentation',
 'Supply Chain Specialist':'Supply chain basics|Inventory|Demand forecasting|Spreadsheets|Procurement|Logistics|Lead times|Performance metrics|Planning brief|Inventory model|Scenario testing|Report',
 }
-def build_plan(c, priority, project):
+def build_plan(c, priority, project, days=90):
     topics=TOPICS[c].split('|'); weeks=[]
     for i,topic in enumerate(topics):
         focus=priority[i%len(priority)] if priority else topic
@@ -39,15 +39,35 @@ def build_plan(c, priority, project):
         if i>=8: tasks[4]=f'Apply {topic} to your portfolio project: {project}.'
         weeks.append((topic,tasks))
     weeks.append(('Final review and next steps',[f'Finish portfolio project: {project}.','Review your work and verify sources or tests.','Write a one-page project summary.','Update your resume or portfolio with the completed work.','Repeat your skill assessment and compare ratings.','Reflect on remaining gaps and plan the next 30 days.']))
-    return weeks
+    if days == 90:
+        return weeks
+    # Spread the existing curriculum over the chosen duration, adding practice and review.
+    total_weeks=(days+6)//7
+    expanded=[]
+    for i in range(total_weeks):
+        stage=min(12,i*13//total_weeks)
+        topic,base=weeks[stage]
+        first=(i==0 or (i-1)*13//total_weeks!=stage)
+        tasks=list(base) if first else [
+            f'Review {topic} and identify a remaining knowledge gap.',
+            f'Find a new learning example for {topic}.',
+            f'Practice a different example of {topic}.',
+            f'Apply {topic} to a small relevant exercise.',
+            f'Improve your portfolio evidence for {topic}: {project}.',
+            f'Check your work and record feedback on {topic}.',
+            f'Summarize progress on {topic} and set the next goal.']
+        while len(tasks)<7: tasks.append(f'Reflect on {topic} and update your learning goals.')
+        expanded.append((topic,tasks[:min(7,days-i*7)]))
+    return expanded
 
 def plan_pdf(c,weeks,done,minutes):
+    total=sum(len(tasks) for _,tasks in weeks)
     buf=BytesIO(); styles=getSampleStyleSheet(); story=[]
     def p(s,style='BodyText'): return Paragraph(escape(s),styles[style])
     for i,(topic,tasks) in enumerate(weeks):
         if i%2==0:
             if i: story.append(PageBreak())
-            story.extend([p('CareerCompass | 90-day learning plan','Title'),p(c+' | '+str(minutes)+' minutes/day | '+str(len(done))+'/90 completed'),p('Exploratory study plan; not a professional qualification.'),Spacer(1,12)])
+            story.extend([p(f'CareerCompass | {total}-day learning plan','Title'),p(c+' | '+str(minutes)+' minutes/day | '+str(len(done))+'/'+str(total)+' completed'),p('Exploratory study plan; not a professional qualification.'),Spacer(1,12)])
         story.append(p(f'Week {i+1}: {topic}','Heading2'))
         rows=[[p('Day'),p('Learning activity'),p('Done')]]
         for j,task in enumerate(tasks):
