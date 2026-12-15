@@ -271,6 +271,38 @@ def main():
         .stApp [data-testid="stExpander"] summary, .stApp [data-testid="stExpander"] summary > div {background:#edf5ff !important; color:#243b53 !important; border-radius:12px !important;}
         .stApp [data-testid="stMetric"] {background:#eef6ff !important; border:1px solid #d1e2f5 !important; border-radius:12px !important; padding:12px !important;}
         .stApp [data-testid="stTable"], .stApp [data-testid="stDataFrame"], .stApp [data-testid="stVegaLiteChart"], .stApp [data-testid="stArrowVegaLiteChart"] {background:#ffffff !important; border:1px solid #d1e2f5 !important; border-radius:12px !important; padding:8px !important; box-sizing:border-box;}
+
+        /* Global light-mode form controls, including BaseWeb end adornments. */
+        .stApp :is([data-baseweb="select"], [data-baseweb="input"], [data-baseweb="base-input"], [data-baseweb="textarea"]) {
+            background:#ffffff !important; border-color:#a9c9e9 !important; box-shadow:none !important;
+        }
+        .stApp :is([data-baseweb="select"] > div, [data-baseweb="input"], [data-baseweb="textarea"], [data-baseweb="base-input"]) {
+            border:1px solid #a9c9e9 !important; border-radius:10px !important; overflow:hidden;
+        }
+        .stApp :is([data-baseweb="select"], [data-baseweb="input"], [data-baseweb="base-input"], [data-baseweb="textarea"]) * {
+            background:#ffffff !important; border-color:#a9c9e9 !important; box-shadow:none !important; color:#243b53 !important;
+        }
+        .stApp [data-baseweb="select"] > div > div:last-child,
+        .stApp [data-baseweb="select"] [data-baseweb="icon"],
+        .stApp [data-baseweb="select"] button,
+        .stApp [data-baseweb="select"] [role="button"],
+        .stApp [data-baseweb="input"] button,
+        .stApp [data-baseweb="base-input"] button,
+        .stApp [data-testid="stNumberInput"] button {
+            background:#e3f0ff !important; color:#2865a5 !important; border-color:#a9c9e9 !important;
+        }
+        .stApp [data-baseweb="select"] svg, .stApp [data-baseweb="input"] svg {
+            background:transparent !important; color:#2865a5 !important; fill:currentColor !important;
+        }
+        .stApp :is([data-baseweb="select"] > div, [data-baseweb="input"], [data-baseweb="textarea"]):focus-within {
+            border-color:#679edb !important; box-shadow:0 0 0 3px #dcecff !important;
+        }
+        .stApp [data-baseweb="tag"], .stApp [data-baseweb="tag"] * {background:#e3f0ff !important;color:#2865a5 !important;}
+        [data-baseweb="popover"], [data-baseweb="popover"] > div, [data-baseweb="menu"], [role="listbox"] {
+            background:#ffffff !important; border-color:#a9c9e9 !important; color:#243b53 !important;
+        }
+        [role="option"]:hover, [role="option"][aria-selected="true"], [role="option"]:focus {background:#e3f0ff !important;color:#243b53 !important;}
+        .stApp [data-testid="stTooltipIcon"] svg {color:#527aa5 !important;fill:currentColor !important;}
         </style>""",unsafe_allow_html=True)
     k, weighted = 25, True
     x=st.session_state.skills; ranked=predict(x,train,k,weighted); best=ranked[0][0]
