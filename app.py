@@ -303,6 +303,22 @@ def main():
         }
         [role="option"]:hover, [role="option"][aria-selected="true"], [role="option"]:focus {background:#e3f0ff !important;color:#243b53 !important;}
         .stApp [data-testid="stTooltipIcon"] svg {color:#527aa5 !important;fill:currentColor !important;}
+        /* Final light control override: paint the actual BaseWeb control and end adornment. */
+        html body [data-testid="stSelectbox"] [data-baseweb="select"] > div,
+        html body [data-testid="stMultiSelect"] [data-baseweb="select"] > div {
+            background: #ffffff !important; border: 1px solid #a8c9ed !important;
+            outline: none !important; box-shadow: none !important; border-radius: 10px !important;
+        }
+        html body [data-baseweb="select"] > div > div:last-child,
+        html body [data-baseweb="select"] > div > div:last-child > div,
+        html body [data-baseweb="select"] > div > div:last-child > span {
+            background: #e5f1ff !important; color: #2865a5 !important;
+            border-color: #a8c9ed !important; box-shadow: none !important;
+        }
+        html body [data-baseweb="select"] > div:focus-within {
+            border: 1px solid #79a9df !important; box-shadow: 0 0 0 2px #dcecff !important;
+        }
+        html body [data-baseweb="select"] svg {background:transparent !important; color:#2865a5 !important; fill:currentColor !important;}
         </style>""",unsafe_allow_html=True)
     k, weighted = 25, True
     x=st.session_state.skills; ranked=predict(x,train,k,weighted); best=ranked[0][0]
