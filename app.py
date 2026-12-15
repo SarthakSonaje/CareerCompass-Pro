@@ -209,6 +209,7 @@ def main():
     .stApp [data-baseweb="select"] div {{background-color:{panel} !important;color:{fg} !important;}}
     .stApp [data-baseweb="select"] svg {{color:{accent} !important;fill:currentColor !important;}}
     .stApp [data-testid="stBadge"], .stApp [data-testid="stBadge"] * {{background:{soft} !important;color:{fg} !important;opacity:1 !important;}}
+    .cc-label {{display:inline-block;padding:0.38rem 0.8rem;border-radius:999px;font-size:0.78rem;font-weight:700;letter-spacing:0.035em;background:{soft};color:{fg} !important;border:1px solid {border};}}
     .cc-direction {{display:inline-block;background:{accent};color:#ffffff !important;font-size:0.85rem;font-weight:750;letter-spacing:0.08em;padding:0.65rem 1rem;border-radius:10px;box-shadow:0 4px 12px #2563eb30;margin-bottom:0.5rem;}}
     .stApp button[kind^="secondary"] {{background:{panel} !important;color:{fg} !important;border:1px solid {border} !important;}}
     .stApp button[kind^="secondary"]:hover {{background:{soft} !important;border-color:{accent} !important;}}
@@ -230,6 +231,9 @@ def main():
         .stApp [data-testid="stTable"] th {background:#eaf3ff !important;color:#243b53 !important;}
         .stApp [data-testid="stTable"] td {background:#ffffff !important;color:#243b53 !important;border-color:#dbe7f3 !important;}
         .stApp [data-testid="stMetric"] {background:#f0f6ff;border-radius:12px;padding:12px;}
+        .stApp .cc-label.cc-top {background:#dcfce7 !important;color:#166534 !important;border:1px solid #bbf7d0 !important;}
+        .stApp .cc-label.cc-option {background:#ede9fe !important;color:#5b21b6 !important;border:1px solid #ddd6fe !important;}
+        .stApp .cc-label.cc-plan {background:#e0f2fe !important;color:#075985 !important;border:1px solid #bae6fd !important;}
         .stApp .cc-direction {background:#e4efff !important;color:#245da8 !important;box-shadow:none;letter-spacing:.02em;text-transform:none;}
         .stApp button[kind^="primary"] {background:#3478d4 !important;border-color:#3478d4 !important;color:white !important;}
         .stApp button[kind^="primary"]:hover {background:#2868bd !important;}
@@ -317,7 +321,7 @@ def main():
         if not any(x): st.warning('Start with introductory skills before interpreting predictions.')
         for rank,(c,p) in enumerate(ranked[:3],1):
             with st.container(border=True,key=f"card_result_{rank}"):
-                st.badge('TOP SUGGESTION' if rank==1 else f'OPTION {rank:02}',color='blue' if rank==1 else 'gray'); st.subheader(c); st.metric('Model vote share',f'{p:.1%}'); st.progress(p); st.write(DETAILS[c][0])
+                st.markdown(f'<span class="cc-label cc-{"top" if rank==1 else "option"}">{"TOP SUGGESTION" if rank==1 else f"OPTION {rank:02}"}</span>', unsafe_allow_html=True); st.subheader(c); st.metric('Model vote share',f'{p:.1%}'); st.progress(p); st.write(DETAILS[c][0])
         st.caption('Model support is based on synthetic examples, not a probability of career success.')
         for c,p in ranked[:3]:
             with st.container(border=True):
@@ -368,7 +372,7 @@ def main():
         progress=st.session_state.setdefault('daily_plan_progress',{})
         done=progress.setdefault((c,months),set()) if months!=3 else progress.setdefault(c,set())
         with st.container(border=True):
-            st.badge(f'{months}-MONTH PLAN',color='blue')
+            st.markdown(f'<span class="cc-label cc-plan">{months}-MONTH PLAN</span>', unsafe_allow_html=True)
             st.subheader(c)
             a,b,d=st.columns(3)
             a.metric('Days completed',f'{len(done)}/{days}'); b.metric('Days remaining',days-len(done)); d.metric('Study hours planned',f'{days*minutes/60:g}')
