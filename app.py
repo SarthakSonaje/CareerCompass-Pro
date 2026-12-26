@@ -1,5 +1,6 @@
 from pathlib import Path
 import csv, random, math, json
+from copy import deepcopy
 from collections import defaultdict, Counter
 from datetime import datetime
 import streamlit as st
@@ -11,6 +12,7 @@ from career_details import DETAILS
 from flexible_roadmap import build_plan, plan_pdf, tracks_for, related_languages
 from skill_guidance import guidance, priority_label
 from meridian_theme import NAV_ICONS, BRAND_HTML, HERO_PREVIEW, theme_css, themed_bar_chart
+from smart_assessment import render_assessment, assessment_pdf
 BASE=Path(__file__).resolve().parent
 LABELS=sorted(PROFILES)
 
@@ -24,8 +26,14 @@ def load():
         rng.shuffle(rows); n=len(rows)//5; test+=rows[:n]; train+=rows[n:]
     return train,test
 
-def predict(x,train,k=25,weighted=True):
-    near=sorted((sum((a-b)**2 for a,b in zip(x,v)),i,c) for i,(v,c) in enumerate(train))[:k]
+def skill_distance(x, v, known=None):
+    """Use only observed dimensions for partial profiles; retain full KNN otherwise."""
+    if known is None or not known:
+        return sum((a-b)**2 for a,b in zip(x,v))
+    return sum((x[i]-v[i])**2 for i in known)*len(x)/len(known)
+
+def predict(x,train,k=25,weighted=True,known=None):
+    near=sorted((skill_distance(x,v,known),i,c) for i,(v,c) in enumerate(train))[:k]
     votes=Counter()
     for d,_,c in near: votes[c]+=1/(1+math.sqrt(d)) if weighted else 1
     total=sum(votes.values())
@@ -77,6 +85,32 @@ def navigate(group, page=None):
     if page:
         st.session_state['sub_'+group] = page
 
+def save_hybrid_assessment(draft):
+    ratings=deepcopy(draft["ratings"])
+    known=[i for i,s in enumerate(SKILLS) if ratings[s] is not None]
+    if not known:
+        return
+    # The legacy learning plan and plots expect 22 numerical values. Mask unknown
+    # skills in KNN; use the marked neutral placeholder only for legacy gap tools.
+    values=[ratings[s] if ratings[s] is not None else 5 for s in SKILLS]
+    train,_=load()
+    profile=deepcopy(draft["profile"])
+    sources=deepcopy(draft["sources"])
+    evidence=deepcopy(draft["evidence"])
+    results=predict(values,train,25,True,known)
+    st.session_state["skills"]=values
+    st.session_state["known_indices"]=known
+    st.session_state["answered_count"]=len(known)
+    st.session_state["saved_interests"]=list(profile["interests"])
+    st.session_state["saved_student_name"]=profile["name"]
+    st.session_state.history.append({
+        "Time":datetime.now().isoformat(timespec="seconds"),
+        "Skills":values,"SkillRatings":ratings,"Sources":sources,
+        "KnownIndices":known,"AssessmentEvidence":evidence,"Profile":profile,
+        "K":25,"Weighted":True,"Results":results[:3],
+    })
+    navigate("My results","Recommendations")
+
 def save_milestone(c,i):
     st.session_state[f'done_{c}_{i}']=st.session_state[f'road_{c}_{i}']
 
@@ -116,7 +150,7 @@ def development_section(x,c):
     st.button('Open your personalized development plan',key='development_'+c,on_click=open_plan,args=(c,))
 
 def main():
-    st.set_page_config(page_title='CareerCompass | Career guidance',page_icon='🧭',layout='wide',initial_sidebar_state='expanded')
+    st.set_page_config(page_title='CareerCompass | Career guidance',page_icon='🧭',layout='wide',initial_sidebar_state='auto')
     train,test=load()
     st.session_state.setdefault('skills',[5]*len(SKILLS))
     st.session_state.setdefault('history',[])
@@ -128,21 +162,25 @@ def main():
     for name in PAGES:
         st.sidebar.button(name, key='nav_button_'+name, icon=NAV_ICONS[name], type='primary' if name==group else 'secondary', use_container_width=True, on_click=navigate,args=(name,))
     if st.session_state.history:
-        st.sidebar.success('Assessment complete')
+        st.sidebar.success('Assessment saved')
     with st.container(key='theme_dock'):
         theme=st.segmented_control('Appearance',['Light','Dark'],default='Light',key='theme_choice',label_visibility='collapsed') or 'Light'
     st.markdown(theme_css(theme, include_hero=group=='Home'),unsafe_allow_html=True)
     k, weighted = 25, True
-    x=st.session_state.skills; ranked=predict(x,train,k,weighted); best=ranked[0][0]
+    x=st.session_state.skills; known=st.session_state.get("known_indices"); ranked=predict(x,train,k,weighted,known); best=ranked[0][0]
     if len(PAGES[group])>1:
         page=st.segmented_control('Choose a view',PAGES[group],default=PAGES[group][0],key='sub_'+group,label_visibility='collapsed') or PAGES[group][0]
     else:
         page=PAGES[group][0]
     if page!='Mission control':
-        st.title({'Student profile & assessment':'Tell us about your skills','Recommendations':'Your career recommendations','Skill analytics':'Understand your skill gaps','Career explorer & comparison':'Compare career paths','Learning roadmap':'Your learning roadmap','Development priorities':'Plan your skill improvements','What-if simulator':'Explore future possibilities','Reports & history':'Your reports','ML laboratory':'Your career guidance hub','Career directory':'Explore career opportunities','Career quiz':'Knowledge check','Course finder':'Learning resources','Feedback':'Feedback and privacy'}[page])
+        st.title({'Student profile & assessment':'Discover your skills','Recommendations':'Your career recommendations','Skill analytics':'Understand your skill gaps','Career explorer & comparison':'Compare career paths','Learning roadmap':'Your learning roadmap','Development priorities':'Plan your skill improvements','What-if simulator':'Explore future possibilities','Reports & history':'Your reports','ML laboratory':'Your career guidance hub','Career directory':'Explore career opportunities','Career quiz':'Knowledge check','Course finder':'Learning resources','Feedback':'Feedback and privacy'}[page])
         if group in ('My results','My learning plan','Reports') and not st.session_state.history:
             st.info('You are viewing example ratings. Complete your assessment for personalized results.')
             st.button('Complete my assessment',on_click=navigate,args=('My assessment',),key='assessment_prompt')
+        elif group in ('My results','My learning plan','Reports') and known is not None and len(known)<len(SKILLS):
+            st.info(f'{len(known)}/{len(SKILLS)} skills rated. Recommendations compare rated skills only; charts, readiness, and learning-gap tools use a neutral 5 for unassessed skills as an illustrative placeholder.')
+            if len(known)<8:
+                st.caption('Limited evidence: interpret recommendations cautiously and assess more skills for broader coverage.')
     if page=='Mission control':
         with st.container(key="meridian_hero"):
             if (BASE/'meridian_hero.png').is_file():
@@ -188,28 +226,7 @@ def main():
                 show_details(c)
                 st.button('Build a plan for '+c,key='directory_'+c,on_click=open_plan,args=(c,))
     elif page=='Student profile & assessment':
-        st.write('Rate each skill from 0 (no experience) to 10 (advanced). Your answers are used to suggest careers.')
-        with st.form('assessment'):
-            st.text_input('Display name (optional)',key='student_name'); st.selectbox('Education level',['School','Undergraduate','Postgraduate','Other'],key='education')
-            st.divider()
-            st.subheader('Your interests')
-            st.multiselect('Career fields you enjoy',sorted(set(FIELDS.values())),key='interests')
-            st.selectbox('Which activity interests you most?',['Building applications','Analyzing data','Designing interfaces','Troubleshooting systems','Helping people','Scientific research','Teaching','Writing and media','Building physical structures','Managing finances'],key='quiz')
-            st.divider()
-            st.subheader('Your skill ratings')
-            values=[]
-            for title,indices in [('Technology and analytical skills',range(0,10)),('Science and practical skills',range(10,14)),('People and professional skills',range(14,22))]:
-                with st.expander(title,expanded=True):
-                    cols=st.columns(2)
-                    for j,i in enumerate(indices):
-                        choice=cols[j%2].selectbox(SKILLS[i], ['Not sure']+list(range(11)),index=x[i]+1 if st.session_state.history else 0,key='skill_'+SKILLS[i],help=f'Example: {EXAMPLES[i]}. 0 = no experience; 5 = can do with help; 10 = can do independently at an advanced level.')
-                        values.append(choice)
-            st.caption('Not sure answers use a neutral rating of 5; revisit them after practice.')
-            if st.form_submit_button('Save assessment and view next step',type='primary'):
-                st.session_state['answered_count']=sum(v!='Not sure' for v in values); values=[5 if v=='Not sure' else v for v in values]; st.session_state['saved_interests']=list(st.session_state.interests); st.session_state.skills=values; st.session_state.history.append({'Time':datetime.now().isoformat(timespec='seconds'),'Skills':values,'K':k,'Weighted':weighted,'Results':predict(values,train,k,weighted)[:3]}); st.success('Assessment saved.')
-        if st.session_state.history:
-            st.progress(st.session_state.get('answered_count',22)/22,text=f"{st.session_state.get('answered_count',22)}/22 skills rated confidently")
-            st.button('View my career recommendations →',type='primary',on_click=navigate,args=('My results','Recommendations'))
+        render_assessment(save_hybrid_assessment)
     elif page=='Recommendations':
         with st.container(border=True,key="card_group_1"):
             st.subheader('Skills and interests shortlist')
@@ -225,17 +242,17 @@ def main():
                 st.subheader(c)
                 show_details(c)
                 targets=PROFILES[c][0]
-                strengths=[skill for skill,v,t in zip(SKILLS,x,targets) if t>=7 and v>=t]
+                strengths=[skill for i,(skill,v,t) in enumerate(zip(SKILLS,x,targets)) if (known is None or i in known) and t>=7 and v>=t]
                 st.write('**Relevant strengths:** '+(', '.join(strengths) or 'No high-priority target fully covered yet.'))
                 st.write('**Next skills to develop:** '+(', '.join(skill for skill,g in gaps(x,c) if g>0) or 'Review core skills.'))
                 st.button('Build my plan for '+c,key='result_'+c,on_click=open_plan,args=(c,))
         st.button('Build my learning plan →',type='primary',on_click=navigate,args=('My learning plan','Learning roadmap'))
         with st.expander('Why these careers? View prediction evidence'):
-            st.subheader('Why this suggestion?'); st.write('The model compares your skill ratings with labeled examples using Euclidean distance. Nearby examples vote for career labels.')
-            st.table([{'Skill':s,'Your rating':v,'Illustrative target':t,'Absolute difference':abs(v-t)} for s,v,t in zip(SKILLS,x,PROFILES[best][0])])
+            st.subheader('Why this suggestion?'); st.write('The model compares your rated skills with labeled examples using Euclidean distance. For partial assessments, unassessed skills are excluded and the squared distance is rescaled to the full profile length. Nearby examples vote for career labels.')
+            st.table([{'Skill':s,'Your rating':str(v) if known is None or i in known else 'Not assessed','Illustrative target':str(t),'Absolute difference':str(abs(v-t)) if known is None or i in known else '—'} for i,(s,v,t) in enumerate(zip(SKILLS,x,PROFILES[best][0]))])
             st.caption('The target comparison explains profile similarity, not causal feature importance.')
             st.subheader('Prediction evidence: closest training examples')
-            nearest=sorted((sum((a-b)**2 for a,b in zip(x,v)),i,c) for i,(v,c) in enumerate(train))[:min(k,10)]
+            nearest=sorted((skill_distance(x,v,known),i,c) for i,(v,c) in enumerate(train))[:min(k,10)]
             st.table([{'Training row':i+1,'Career':c,'Euclidean distance':round(math.sqrt(d),3),'Vote weight':round(1/(1+math.sqrt(d)) if weighted else 1,3)} for d,i,c in nearest])
 
     elif page=='Skill analytics':
@@ -261,7 +278,7 @@ def main():
     elif page=='What-if simulator':
         with st.container(border=True,key="card_group_6"):
             cols=st.columns(2); changed=[cols[i%2].slider(s,0,10,x[i],key='sim_'+s) for i,s in enumerate(SKILLS)]
-            before=dict(ranked); after=dict(predict(changed,train,k,weighted)); st.altair_chart(themed_bar_chart([{'Career':c,'Before':before.get(c,0),'After':after.get(c,0)} for c in LABELS],'Career',['Before','After'],theme),theme=None,use_container_width=True); st.write('Simulated top career:',max(after,key=after.get)); st.caption('Simulation does not change your saved assessment.')
+            before=dict(ranked); after=dict(predict(changed,train,k,weighted)); st.altair_chart(themed_bar_chart([{'Career':c,'Before':before.get(c,0),'After':after.get(c,0)} for c in LABELS],'Career',['Before','After'],theme),theme=None,use_container_width=True); st.write('Simulated top career:',max(after,key=after.get)); st.caption('Simulation considers all slider values as hypothetical ratings, including previously unassessed skills. It does not change your saved assessment.')
     elif page=='Development priorities':
         with st.container(border=True,key="card_group_7"):
             c=st.selectbox('Choose a target career',LABELS,index=LABELS.index(best))
@@ -297,7 +314,7 @@ def main():
             st.progress(len(done)/days)
             st.write('**Learning focus:** '+(', '.join(chosen.languages) or chosen.name))
             if priority:
-                st.caption('Assessment skill gaps (from the original skill questionnaire): '+', '.join(priority)+'. These are separate from the technology stack you selected.')
+                st.caption('Assessment skill gaps (using your saved ratings and any neutral placeholders): '+', '.join(priority)+'. These are separate from the technology stack you selected.')
             st.caption('Progress is saved for this session only. Suggested learning activities are not a professional qualification.')
         if st.button('Prepare learning plan PDF',key=f'prepare_{c}_{selected_name}_{months}'):
             st.session_state['prepared_roadmap']=(c,selected_name,months,minutes,frozenset(done),plan_pdf(c,weeks,done,minutes,selected_track=chosen))
@@ -387,7 +404,7 @@ def main():
             with action_col:
                 st.button('See learning activities',on_click=navigate,args=('My learning plan','Learning roadmap'),use_container_width=True)
         st.subheader('Frequently asked questions')
-        for q,answer in [('Does my top suggestion decide my future?','No. Use it as a starting point alongside your interests, qualifications and real-world experience.'),('Can I explore a different career?','Yes. You can browse every career and choose a different learning plan.'),('How are suggestions generated?','The Python K-nearest neighbors model compares your self-rated skills with synthetic example profiles. It is not a validated career aptitude test.')]:
+        for q,answer in [('Does my top suggestion decide my future?','No. Use it as a starting point alongside your interests, qualifications and real-world experience.'),('Can I explore a different career?','Yes. You can browse every career and choose a different learning plan.'),('How are suggestions generated?','The Python K-nearest neighbors model compares self-ratings and accepted quiz estimates with synthetic example profiles. Unknown skills are excluded from personalized matching. It is not a validated career aptitude test.')]:
             with st.expander(q): st.write(answer)
         with st.expander('Academic model evaluation (for project reviewers)'):
             st.write('These checks measure how well the model classifies synthetic examples, not how accurately it predicts real career success.')
@@ -426,7 +443,10 @@ def main():
             st.subheader('Career recommendations')
             st.table([{'Rank': i, 'Career': c, 'Model support': f'{v:.1%}'} for i, (c,v) in enumerate(ranked[:3], 1)])
         development_section(x,best)
-        st.download_button('Download professional PDF report', make_pdf(st.session_state.get('student_name',''),x,ranked,SKILLS,PROFILES,priority,k,weighted), 'CareerCompass_Report.pdf', mime='application/pdf',type='primary')
+        latest=st.session_state.history[-1] if st.session_state.history else {}
+        st.download_button('Download professional PDF report', make_pdf(st.session_state.get('saved_student_name',st.session_state.get('student_name','')),x,ranked,SKILLS,PROFILES,priority,k,weighted,known=known,sources=latest.get('Sources')), 'CareerCompass_Report.pdf', mime='application/pdf',type='primary')
+        if 'SkillRatings' in latest:
+            st.download_button('Download skill assessment PDF',assessment_pdf(latest.get('Profile',{}).get('name',''),latest['SkillRatings'],latest['Sources'],latest['AssessmentEvidence']),file_name='CareerCompass_Skill_Assessment.pdf',mime='application/pdf')
         st.divider()
         st.subheader('Assessment history')
         history = st.session_state.history
@@ -439,7 +459,8 @@ def main():
             with st.expander('View saved assessment details'):
                 choice = st.selectbox('Choose assessment', list(range(len(history))), format_func=lambda i: f'Assessment {i+1}')
                 entry = history[choice]
-                st.table([{'Skill': skill, 'Rating': f'{value}/10'} for skill,value in zip(SKILLS,entry['Skills'])])
+                recorded=entry.get('SkillRatings',dict(zip(SKILLS,entry['Skills'])))
+                st.table([{'Skill':skill,'Rating':f'{recorded[skill]}/10' if recorded.get(skill) is not None else 'Not assessed','Source':entry.get('Sources',{}).get(skill,'Legacy rating')} for skill in SKILLS])
                 st.table([{'Career': c, 'Model support': f'{v:.1%}'} for c,v in entry['Results']])
             import io
             buffer = io.StringIO()

@@ -133,6 +133,10 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
 .stApp button[kind^="secondary"]:hover{background:var(--cc-soft)!important;color:var(--cc-highlight)!important;border-color:var(--cc-highlight)!important;}
 .stApp button:focus-visible{outline:2px solid var(--cc-highlight)!important;outline-offset:2px!important;}
 .stApp button:disabled{opacity:.55!important;cursor:not-allowed!important;}
+/* Adaptive skill check: generous, left-aligned choices work for longer scenarios. */
+.stApp .st-key-assessment_options .stButton button{min-height:48px!important;padding:.7rem 1rem!important;justify-content:flex-start!important;text-align:left!important;}
+.stApp .st-key-assessment_options .stButton button>div{width:100%!important;justify-content:flex-start!important;text-align:left!important;}
+.stApp .st-key-assessment_options .stButton button p{font-size:1rem!important;text-align:left!important;line-height:1.45!important;white-space:normal!important;}
 .stApp [data-testid="stSidebar"] .stButton button p{color:inherit!important;}
 .stApp :is([data-testid="stSegmentedControl"],[data-testid="stButtonGroup"],[data-baseweb="button-group"]) button,
 .stApp button[kind^="segmented"],.stApp button[kind^="pills"]{
