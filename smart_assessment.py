@@ -161,7 +161,7 @@ def _render_test(draft):
         st.subheader(f"{active['mode']} · {skill}")
         st.caption(f"Skill {pos+1} of {total} · {count} of {QUESTIONS_PER_SKILL} questions completed")
     with action:
-        st.button("Pause and review",key="_cc_pause",on_click=_pause,use_container_width=True)
+        st.button("Pause and review",key="_cc_pause",icon=":material/pause:",on_click=_pause,use_container_width=True)
     st.progress((pos*QUESTIONS_PER_SKILL+count)/(total*QUESTIONS_PER_SKILL))
     if attempt["question"] is None:
         report=result(attempt)
@@ -187,9 +187,9 @@ def _render_test(draft):
                     st.caption(q.explanation)
                     st.divider()
             a,b,c=st.columns(3)
-            a.button("Use rating and continue",type="primary",key="_cc_apply",on_click=_finish_skill,args=(True,),disabled=report["estimate"] is None,use_container_width=True)
-            b.button("Keep current rating",key="_cc_keep",on_click=_finish_skill,args=(False,),use_container_width=True)
-            c.button("Retake skill check",key="_cc_retake",on_click=_retake,use_container_width=True)
+            a.button("Use rating and continue",type="primary",key="_cc_apply",icon=":material/check_circle:",on_click=_finish_skill,args=(True,),disabled=report["estimate"] is None,use_container_width=True)
+            b.button("Keep current rating",key="_cc_keep",icon=":material/check:",on_click=_finish_skill,args=(False,),use_container_width=True)
+            c.button("Retake skill check",key="_cc_retake",icon=":material/refresh:",on_click=_retake,use_container_width=True)
         return
     q=BY_ID[attempt["question"]]
     with st.container(border=True,key="card_assessment_question"):
@@ -211,7 +211,7 @@ def _render_test(draft):
         a.button("View skill result" if count==QUESTIONS_PER_SKILL-1 else "Next question →",
                  type="primary",key="_cc_next",on_click=_submit_answer,
                  disabled=attempt["selected"] is None,use_container_width=True)
-        b.button("Skip entire skill",key="_cc_skip_skill",on_click=_skip_skill,use_container_width=True)
+        b.button("Skip entire skill",key="_cc_skip_skill",icon=":material/skip_next:",on_click=_skip_skill,use_container_width=True)
         st.caption("Skipping a question does not count as an incorrect answer. Your progress is kept in this browser session.")
 
 def _review_ratings(draft, guided, test_available):
@@ -237,7 +237,7 @@ def _review_ratings(draft, guided, test_available):
                 if guided:
                     with b:
                         st.button(("Retake " if skill in draft["evidence"] else "Test ")+skill,
-                                  key=f"_cc_test_{SKILLS.index(skill)}",disabled=not test_available,
+                                  key=f"_cc_test_{SKILLS.index(skill)}",icon=":material/quiz:",disabled=not test_available,
                                   on_click=_start,args=([skill],"Guided assessment"),use_container_width=True)
                 source=draft["sources"][skill]
                 ev=draft["evidence"].get(skill)
@@ -311,8 +311,8 @@ def render_assessment(save_callback):
             st.subheader("You have a paused assessment")
             st.write(f"Continue from {active['attempt']['skill']} · skill {active['index']+1} of {len(active['queue'])}.")
             a,b=st.columns(2)
-            a.button("Resume assessment",type="primary",key="_cc_resume",on_click=_resume,use_container_width=True)
-            b.button("End paused assessment",key="_cc_end",on_click=_end,use_container_width=True)
+            a.button("Resume assessment",type="primary",key="_cc_resume",icon=":material/play_arrow:",on_click=_resume,use_container_width=True)
+            b.button("End paused assessment",key="_cc_end",icon=":material/stop_circle:",on_click=_end,use_container_width=True)
     if "_cc_assess_mode" not in st.session_state:
         st.session_state["_cc_assess_mode"]=draft["mode"]
     st.segmented_control("Assessment method",MODES,key="_cc_assess_mode",on_change=_set_mode)
@@ -325,7 +325,7 @@ def render_assessment(save_callback):
             st.subheader("Get help with the skills you are unsure about")
             st.write("Take individual four-question checks or test all unrated skills. Questions adapt to your answers, and you can accept or adjust the estimates.")
             if rated<len(SKILLS):
-                st.button(f"Test all {len(SKILLS)-rated} unrated skills →",type="primary",key="_cc_guided_all",
+                st.button(f"Test all {len(SKILLS)-rated} unrated skills →",type="primary",key="_cc_guided_all",icon=":material/quiz:",
                           on_click=_start,args=([s for s in SKILLS if draft["ratings"][s] is None],"Guided assessment"),disabled=active is not None)
             else:
                 st.success("All skills have ratings. You can still retake any individual check.")
@@ -333,7 +333,7 @@ def render_assessment(save_callback):
             st.subheader("Complete adaptive skill assessment")
             st.write(f"Explore all {len(SKILLS)} skills with {len(SKILLS)*QUESTIONS_PER_SKILL} short questions. You can pause, resume, skip unfamiliar skills and review each suggested rating.")
             st.caption("Allow around 30–45 minutes or longer, depending on your pace. No time limit.")
-            st.button("Start complete assessment →",type="primary",key="_cc_full_start",
+            st.button("Start complete assessment →",type="primary",key="_cc_full_start",icon=":material/assignment:",
                       on_click=_start,args=(SKILLS,"Complete assessment"),disabled=active is not None)
     _review_ratings(draft,mode!="Self-assessment",active is None)
     with st.container(border=True,key="card_assessment_save"):
@@ -343,9 +343,9 @@ def render_assessment(save_callback):
         elif rated < 8:
             st.info("You have rated relatively few skills. Results will be especially tentative; assess more skills for broader coverage.")
         st.caption("Unknown skills are excluded from personalized KNN distance calculations. The existing learning-gap tools use a clearly marked neutral placeholder for unassessed skills. No quiz rating is a professional qualification.")
-        st.button("Save assessment and view my results →",type="primary",key="_cc_save_profile",
+        st.button("Save assessment and view my results →",type="primary",key="_cc_save_profile",icon=":material/check_circle:",
                   disabled=rated==0,on_click=save_callback,args=(draft,))
         if rated or draft["evidence"]:
             st.download_button("Download skill assessment PDF",
                 assessment_pdf(draft["profile"]["name"],draft["ratings"],draft["sources"],draft["evidence"]),
-                file_name="CareerCompass_Skill_Assessment.pdf",mime="application/pdf",key="_cc_draft_pdf")
+                file_name="CareerCompass_Skill_Assessment.pdf",mime="application/pdf",key="_cc_draft_pdf",icon=":material/download:")

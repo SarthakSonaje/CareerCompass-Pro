@@ -11,7 +11,7 @@ from report_pdf import make_pdf
 from career_details import DETAILS
 from flexible_roadmap import build_plan, plan_pdf, tracks_for, related_languages
 from skill_guidance import guidance, priority_label
-from meridian_theme import NAV_ICONS, BRAND_HTML, HERO_PREVIEW, theme_css, themed_bar_chart
+from meridian_theme import NAV_ICONS, FIELD_ICONS, BRAND_HTML, HERO_PREVIEW, theme_css, themed_bar_chart
 from smart_assessment import render_assessment, assessment_pdf
 BASE=Path(__file__).resolve().parent
 LABELS=sorted(PROFILES)
@@ -147,7 +147,7 @@ def development_section(x,c):
             st.write('**Evidence of progress:** '+evidence)
     st.write('**Career-specific project:** '+DETAILS[c][3])
     st.caption('Priorities are based on self-ratings and illustrative career profiles, not employer requirements.')
-    st.button('Open your personalized development plan',key='development_'+c,on_click=open_plan,args=(c,))
+    st.button('Open your personalized development plan',key='development_'+c,icon=':material/route:',on_click=open_plan,args=(c,))
 
 def main():
     st.set_page_config(page_title='CareerCompass | Career guidance',page_icon='🧭',layout='wide',initial_sidebar_state='auto')
@@ -176,7 +176,7 @@ def main():
         st.title({'Student profile & assessment':'Discover your skills','Recommendations':'Your career recommendations','Skill analytics':'Understand your skill gaps','Career explorer & comparison':'Compare career paths','Learning roadmap':'Your learning roadmap','Development priorities':'Plan your skill improvements','What-if simulator':'Explore future possibilities','Reports & history':'Your reports','ML laboratory':'Your career guidance hub','Career directory':'Explore career opportunities','Career quiz':'Knowledge check','Course finder':'Learning resources','Feedback':'Feedback and privacy'}[page])
         if group in ('My results','My learning plan','Reports') and not st.session_state.history:
             st.info('You are viewing example ratings. Complete your assessment for personalized results.')
-            st.button('Complete my assessment',on_click=navigate,args=('My assessment',),key='assessment_prompt')
+            st.button('Complete my assessment',type='primary',icon=':material/assignment:',on_click=navigate,args=('My assessment',),key='assessment_prompt')
         elif group in ('My results','My learning plan','Reports') and known is not None and len(known)<len(SKILLS):
             st.info(f'{len(known)}/{len(SKILLS)} skills rated. Recommendations compare rated skills only; charts, readiness, and learning-gap tools use a neutral 5 for unassessed skills as an illustrative placeholder.')
             if len(known)<8:
@@ -189,7 +189,7 @@ def main():
             text_col, illustration_col=st.columns([1.6,1],vertical_alignment="center")
             with text_col:
                 st.markdown('<h1 class="meridian-headline">Find work that<br>feels right for you.</h1><p class="meridian-subtitle">Turn your skills and interests into a career direction.</p>',unsafe_allow_html=True)
-                st.button('Find my career →',type='primary',key='meridian_start',on_click=navigate,args=('My assessment',))
+                st.button('Find my career',type='primary',key='meridian_start',icon=':material/explore:',on_click=navigate,args=('My assessment',))
             with illustration_col:
                 st.markdown(HERO_PREVIEW,unsafe_allow_html=True)
         cards=[
@@ -201,11 +201,11 @@ def main():
             with col:
                 with st.container(key=f"meridian_action_{i}"):
                     st.markdown(f'<div class="meridian-action-copy"><span class="meridian-action-icon" aria-hidden="true">{symbol}</span><h3 class="meridian-action-title">{title}</h3><p class="meridian-action-desc">{description}</p></div>',unsafe_allow_html=True)
-                    st.button(button,key=f'meridian_step_{i}',on_click=navigate,args=(target,),use_container_width=True)
+                    st.button(button,key=f'meridian_step_{i}',icon=NAV_ICONS[target],on_click=navigate,args=(target,),use_container_width=True)
         if st.session_state.history:
             st.subheader('Continue your journey')
             st.metric('Leading career suggestion',best)
-            st.button('View my results',on_click=navigate,args=('My results','Recommendations'))
+            st.button('View my results',type='primary',key='cta_my_results',icon=':material/leaderboard:',on_click=navigate,args=('My results','Recommendations'))
         st.subheader('Find a field that interests you')
         for i,field in enumerate(sorted(set(FIELDS.values()))):
             with st.container(border=True,key=f"card_field_{i}"):
@@ -214,7 +214,7 @@ def main():
                     st.subheader(field)
                     st.write(' · '.join(c for c in LABELS if FIELDS[c]==field)[:180])
                 with action_col:
-                    st.button('Explore '+field,key='field_'+field,on_click=open_field,args=(field,),use_container_width=True)
+                    st.button('Explore '+field,key='field_'+field,icon=FIELD_ICONS.get(field,':material/explore:'),on_click=open_field,args=(field,),use_container_width=True)
     elif page=='Career directory':
         with st.container(border=True,key="card_group_0"):
             field=st.selectbox('Career field',['All sectors']+sorted(set(FIELDS.values())),key='directory_field')
@@ -224,7 +224,7 @@ def main():
         for c in available:
             with st.expander(c+' · '+FIELDS[c]):
                 show_details(c)
-                st.button('Build a plan for '+c,key='directory_'+c,on_click=open_plan,args=(c,))
+                st.button('Build a plan for '+c,key='directory_'+c,icon=':material/route:',on_click=open_plan,args=(c,))
     elif page=='Student profile & assessment':
         render_assessment(save_hybrid_assessment)
     elif page=='Recommendations':
@@ -245,8 +245,8 @@ def main():
                 strengths=[skill for i,(skill,v,t) in enumerate(zip(SKILLS,x,targets)) if (known is None or i in known) and t>=7 and v>=t]
                 st.write('**Relevant strengths:** '+(', '.join(strengths) or 'No high-priority target fully covered yet.'))
                 st.write('**Next skills to develop:** '+(', '.join(skill for skill,g in gaps(x,c) if g>0) or 'Review core skills.'))
-                st.button('Build my plan for '+c,key='result_'+c,on_click=open_plan,args=(c,))
-        st.button('Build my learning plan →',type='primary',on_click=navigate,args=('My learning plan','Learning roadmap'))
+                st.button('Build my plan for '+c,key='result_'+c,icon=':material/route:',on_click=open_plan,args=(c,))
+        st.button('Build my learning plan',type='primary',key='cta_build_plan',icon=':material/route:',on_click=navigate,args=('My learning plan','Learning roadmap'))
         with st.expander('Why these careers? View prediction evidence'):
             st.subheader('Why this suggestion?'); st.write('The model compares your rated skills with labeled examples using Euclidean distance. For partial assessments, unassessed skills are excluded and the squared distance is rescaled to the full profile length. Nearby examples vote for career labels.')
             st.table([{'Skill':s,'Your rating':str(v) if known is None or i in known else 'Not assessed','Illustrative target':str(t),'Absolute difference':str(abs(v-t)) if known is None or i in known else '—'} for i,(s,v,t) in enumerate(zip(SKILLS,x,PROFILES[best][0]))])
@@ -316,11 +316,11 @@ def main():
             if priority:
                 st.caption('Assessment skill gaps (using your saved ratings and any neutral placeholders): '+', '.join(priority)+'. These are separate from the technology stack you selected.')
             st.caption('Progress is saved for this session only. Suggested learning activities are not a professional qualification.')
-        if st.button('Prepare learning plan PDF',key=f'prepare_{c}_{selected_name}_{months}'):
+        if st.button('Prepare learning plan PDF',key=f'prepare_{c}_{selected_name}_{months}',icon=':material/picture_as_pdf:'):
             st.session_state['prepared_roadmap']=(c,selected_name,months,minutes,frozenset(done),plan_pdf(c,weeks,done,minutes,selected_track=chosen))
         prepared=st.session_state.get('prepared_roadmap')
         if prepared and prepared[:5]==(c,selected_name,months,minutes,frozenset(done)):
-            st.download_button('Download / print learning plan (PDF)',prepared[5],file_name=f'CareerCompass_{c.replace(chr(32),chr(95)).replace(chr(47),chr(45))}_{months}_month_plan.pdf',mime='application/pdf',type='primary')
+            st.download_button('Download / print learning plan (PDF)',prepared[5],file_name=f'CareerCompass_{c.replace(chr(32),chr(95)).replace(chr(47),chr(45))}_{months}_month_plan.pdf',mime='application/pdf',type='primary',icon=':material/download:')
         st.caption('Open the downloaded PDF and press Ctrl+P to print.')
         blocks=list(range(0,len(weeks),4))
         start=st.selectbox('Choose learning weeks',blocks,format_func=lambda n:f'Weeks {n+1}–{min(n+4,len(weeks))}',key=f'plan_block_{c}_{selected_name}_{months}')
@@ -346,15 +346,15 @@ def main():
                 st.subheader('Prioritize your skills')
                 st.write('Discover practical learning activities and evidence of progress for your target career.')
             with action_col:
-                st.button('View development priorities →',on_click=navigate,args=('My learning plan','Development priorities'),use_container_width=True)
+                st.button('View development priorities',key='cta_development',icon=':material/trending_up:',on_click=navigate,args=('My learning plan','Development priorities'),use_container_width=True)
         with st.container(border=True,key="card_right_"+group.replace(" ","_")):
             text_col, action_col = st.columns([3, 1], vertical_alignment="center")
             with text_col:
                 st.subheader('Explore a future scenario')
                 st.write('See how changing skill ratings affects your recommendations.')
             with action_col:
-                st.button('Open simulator →',on_click=navigate,args=('My learning plan','What-if simulator'),use_container_width=True)
-        st.button('View my report →',on_click=navigate,args=('Reports',),type='primary')
+                st.button('Open simulator',key='cta_simulator',icon=':material/tune:',on_click=navigate,args=('My learning plan','What-if simulator'),use_container_width=True)
+        st.button('View my report',key='cta_report',icon=':material/description:',on_click=navigate,args=('Reports',),type='primary')
     elif page=='Career quiz':
         st.write('A short general knowledge check, separate from career scores.')
         with st.form('knowledge_quiz'):
@@ -362,7 +362,7 @@ def main():
             for i,(skill,q,opts,correct) in enumerate(QUESTIONS):
                 with st.container(border=True,key=f'card_quiz_{i}'):
                     answers.append(st.radio(q,opts,index=None,key=f'knowledge_{i}'))
-            if st.form_submit_button('Check answers'):
+            if st.form_submit_button('Check answers',type='primary',icon=':material/check_circle:'):
                 st.metric('Correct answers',f'{sum(a==opts[correct] for a,(_,_,opts,correct) in zip(answers,QUESTIONS))}/{len(QUESTIONS)}')
                 for a,(skill,q,opts,correct) in zip(answers,QUESTIONS): st.write(f'{skill}: correct answer — {opts[correct]}')
     elif page=='Course finder':
@@ -376,7 +376,7 @@ def main():
         with st.container(border=True,key="card_group_10"):
             st.write('Share feedback without including names or sensitive information.')
             rating=st.slider('Usefulness',1,5,3); comment=st.text_area('Suggestions')
-            st.download_button('Export feedback to share with project team',json.dumps({'rating':rating,'comment':comment}), 'feedback.json')
+            st.download_button('Export feedback to share with project team',json.dumps({'rating':rating,'comment':comment}), 'feedback.json',icon=':material/download:')
             st.caption('Feedback is exported locally, not submitted to a server. Assessment history and progress are session-only. Optional display names appear in reports. This academic prototype is not professional career advice.')
     elif page=='ML laboratory':
         st.write('Turn your recommendations into informed decisions. Explore the work, qualifications and practical next steps before choosing a direction.')
@@ -385,43 +385,43 @@ def main():
                 st.caption('YOUR TOP SUGGESTION')
                 st.subheader(best)
                 show_details(best)
-                st.button('Build my learning plan',type='primary',on_click=open_plan,args=(best,))
+                st.button('Build my learning plan',type='primary',key='cta_guidance_plan',icon=':material/route:',on_click=open_plan,args=(best,))
         else:
             st.info('Complete your assessment to see personalized guidance here.')
-            st.button('Start assessment',type='primary',on_click=navigate,args=('My assessment',))
+            st.button('Start assessment',type='primary',key='cta_guidance_assess',icon=':material/assignment:',on_click=navigate,args=('My assessment',))
         with st.container(border=True,key="card_left_"+group.replace(" ","_")):
             text_col, action_col = st.columns([3, 1], vertical_alignment="center")
             with text_col:
                 st.subheader('Compare your options')
                 st.write('Compare responsibilities, education and skills before committing to a career.')
             with action_col:
-                st.button('Explore careers',on_click=navigate,args=('Explore careers',),use_container_width=True)
+                st.button('Explore careers',key='cta_guidance_explore',icon=':material/work_outline:',on_click=navigate,args=('Explore careers',),use_container_width=True)
         with st.container(border=True,key="card_right_"+group.replace(" ","_")):
             text_col, action_col = st.columns([3, 1], vertical_alignment="center")
             with text_col:
                 st.subheader('Try a small project')
                 st.write('Choose a practical activity, reflect on what you enjoyed and ask a mentor for feedback.')
             with action_col:
-                st.button('See learning activities',on_click=navigate,args=('My learning plan','Learning roadmap'),use_container_width=True)
+                st.button('See learning activities',key='cta_activities',icon=':material/school:',on_click=navigate,args=('My learning plan','Learning roadmap'),use_container_width=True)
         st.subheader('Frequently asked questions')
         for q,answer in [('Does my top suggestion decide my future?','No. Use it as a starting point alongside your interests, qualifications and real-world experience.'),('Can I explore a different career?','Yes. You can browse every career and choose a different learning plan.'),('How are suggestions generated?','The Python K-nearest neighbors model compares self-ratings and accepted quiz estimates with synthetic example profiles. Unknown skills are excluded from personalized matching. It is not a validated career aptitude test.')]:
             with st.expander(q): st.write(answer)
         with st.expander('Academic model evaluation (for project reviewers)'):
             st.write('These checks measure how well the model classifies synthetic examples, not how accurately it predicts real career success.')
-            if st.button('Compare four ML algorithms'):
+            if st.button('Compare four ML algorithms',icon=':material/compare_arrows:'):
                 with st.spinner('Training and evaluating models...'):
                     st.session_state['comparison']=compare_models(train,test)
             if 'comparison' in st.session_state:
                 st.table(st.session_state['comparison'])
                 st.caption('Same held-out synthetic test split; macro-averaged metrics. Benchmark KNN uses standard distance weights, unlike the app custom voting rule.')
-            if st.button('Check model performance'):
+            if st.button('Check model performance',icon=':material/analytics:'):
                 with st.spinner('Evaluating example profiles...'):
                     a,_,_=evaluate(train,test,k,weighted)
                 st.session_state['guidance_accuracy']=a
             if 'guidance_accuracy' in st.session_state:
                 st.metric('Synthetic test accuracy',f"{st.session_state['guidance_accuracy']:.1%}")
                 st.write('Percentage of held-out synthetic profiles classified correctly.')
-            if st.button('Check consistency across five groups'):
+            if st.button('Check consistency across five groups',icon=':material/analytics:'):
                 with st.spinner('Checking consistency...'):
                     st.session_state['guidance_cv']=crossval(train,k,weighted)
             if 'guidance_cv' in st.session_state:
@@ -444,9 +444,9 @@ def main():
             st.table([{'Rank': i, 'Career': c, 'Model support': f'{v:.1%}'} for i, (c,v) in enumerate(ranked[:3], 1)])
         development_section(x,best)
         latest=st.session_state.history[-1] if st.session_state.history else {}
-        st.download_button('Download professional PDF report', make_pdf(st.session_state.get('saved_student_name',st.session_state.get('student_name','')),x,ranked,SKILLS,PROFILES,priority,k,weighted,known=known,sources=latest.get('Sources')), 'CareerCompass_Report.pdf', mime='application/pdf',type='primary')
+        st.download_button('Download professional PDF report', make_pdf(st.session_state.get('saved_student_name',st.session_state.get('student_name','')),x,ranked,SKILLS,PROFILES,priority,k,weighted,known=known,sources=latest.get('Sources')), 'CareerCompass_Report.pdf', mime='application/pdf',type='primary',icon=':material/download:')
         if 'SkillRatings' in latest:
-            st.download_button('Download skill assessment PDF',assessment_pdf(latest.get('Profile',{}).get('name',''),latest['SkillRatings'],latest['Sources'],latest['AssessmentEvidence']),file_name='CareerCompass_Skill_Assessment.pdf',mime='application/pdf')
+            st.download_button('Download skill assessment PDF',assessment_pdf(latest.get('Profile',{}).get('name',''),latest['SkillRatings'],latest['Sources'],latest['AssessmentEvidence']),file_name='CareerCompass_Skill_Assessment.pdf',mime='application/pdf',icon=':material/download:')
         st.divider()
         st.subheader('Assessment history')
         history = st.session_state.history
@@ -466,9 +466,9 @@ def main():
             buffer = io.StringIO()
             writer = csv.DictWriter(buffer, fieldnames=list(rows[0]))
             writer.writeheader(); writer.writerows(rows)
-            st.download_button('Export history as CSV', buffer.getvalue(), 'assessment_history.csv', mime='text/csv')
+            st.download_button('Export history as CSV', buffer.getvalue(), 'assessment_history.csv', mime='text/csv',icon=':material/download:')
             with st.expander('Technical export (optional)'):
-                st.download_button('Export full assessment data', json.dumps(history, indent=2), 'assessment_history.json', mime='application/json')
+                st.download_button('Export full assessment data', json.dumps(history, indent=2), 'assessment_history.json', mime='application/json',icon=':material/download:')
         else:
             st.info('No saved assessments yet. Complete your skill assessment to build your history.')
         st.caption('History is kept only during the current session unless exported.')
