@@ -22,7 +22,6 @@ PALETTES = {
         'button-soft-hover':'linear-gradient(110deg,#D2F0E5 0%,#E3F7EF 100%)',
         'button-soft-border':'#BFE5D8','button-soft-text':'#07564E',
         'button-tile':'#BCEBD9','button-tile-text':'#07564E',
-        'button-arrow':'#B6EAD8','button-arrow-text':'#07564E',
         'hero-overlay':'linear-gradient(90deg,#F0F9F7 0%,#F0F9F7 31%,rgba(240,249,247,.95) 40%,rgba(240,249,247,.74) 47%,rgba(240,249,247,.12) 65%,transparent 82%)',
         'mobile-overlay':'linear-gradient(90deg,rgba(240,249,247,.97) 0%,rgba(240,249,247,.91) 70%,rgba(240,249,247,.75) 100%)',
     },
@@ -43,7 +42,6 @@ PALETTES = {
         'button-soft-hover':'linear-gradient(110deg,#285B60 0%,#226360 100%)',
         'button-soft-border':'#397479','button-soft-text':'#E0FFF5',
         'button-tile':'#347876','button-tile-text':'#E0FFF5',
-        'button-arrow':'#AAEFDA','button-arrow-text':'#0C554D',
         'hero-overlay':'linear-gradient(90deg,#0D2630 0%,#0D2630 31%,rgba(13,38,48,.97) 40%,rgba(13,38,48,.84) 47%,rgba(13,38,48,.29) 66%,rgba(13,38,48,.07) 100%)',
         'mobile-overlay':'linear-gradient(90deg,rgba(13,38,48,.97) 0%,rgba(13,38,48,.93) 68%,rgba(13,38,48,.78) 100%)',
     },
@@ -195,8 +193,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
 .stApp [data-testid="stMain"] :is(.stButton,.stDownloadButton,.stFormSubmitButton) button[kind^="secondary"] [data-testid="stIconMaterial"]{
     background:var(--cc-button-tile)!important;color:var(--cc-button-tile-text)!important;
 }
-/* Directional action buttons have a separate round arrow on the right.
-   Keep utility actions such as download, retake and assessment choices arrow-free. */
+/* Minimalist navigation actions: align content to the left with no trailing decoration. */
 .stApp [data-testid="stMain"] :is([class*="st-key-field_"],[class*="st-key-meridian_step_"],.st-key-meridian_start,
     [class*="st-key-directory_"],[class*="st-key-result_"],[class*="st-key-development_"],[class*="st-key-cta_"]) .stButton button{
     justify-content:flex-start!important;text-align:left!important;
@@ -204,21 +201,6 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
 .stApp [data-testid="stMain"] :is([class*="st-key-field_"],[class*="st-key-meridian_step_"],.st-key-meridian_start,
     [class*="st-key-directory_"],[class*="st-key-result_"],[class*="st-key-development_"],[class*="st-key-cta_"]) .stButton button > div{
     flex:1 1 auto!important;min-width:0!important;justify-content:flex-start!important;text-align:left!important;
-}
-.stApp [data-testid="stMain"] :is([class*="st-key-field_"],[class*="st-key-meridian_step_"],.st-key-meridian_start,
-    [class*="st-key-directory_"],[class*="st-key-result_"],[class*="st-key-development_"],[class*="st-key-cta_"]) .stButton button::after{
-    content:"→";display:inline-grid!important;place-items:center!important;margin-inline-start:auto!important;
-    width:30px;height:30px;flex:0 0 30px;border-radius:50%;font-family:Arial,sans-serif;
-    background:var(--cc-button-arrow);color:var(--cc-button-arrow-text);font-size:20px;font-weight:700;
-    transition:transform .17s ease;
-}
-.stApp [data-testid="stMain"] :is([class*="st-key-field_"],[class*="st-key-meridian_step_"],.st-key-meridian_start,
-    [class*="st-key-directory_"],[class*="st-key-result_"],[class*="st-key-development_"],[class*="st-key-cta_"]) .stButton button[kind^="primary"]::after{
-    color:#FFFFFF;background:rgba(255,255,255,.14);
-}
-.stApp [data-testid="stMain"] :is([class*="st-key-field_"],[class*="st-key-meridian_step_"],.st-key-meridian_start,
-    [class*="st-key-directory_"],[class*="st-key-result_"],[class*="st-key-development_"],[class*="st-key-cta_"]) .stButton button:hover:not(:disabled)::after{
-    transform:translateX(2px);
 }
 .stApp button:focus-visible{outline:2px solid var(--cc-highlight)!important;outline-offset:2px!important;}
 .stApp button:disabled{opacity:.55!important;cursor:not-allowed!important;box-shadow:none!important;}
@@ -228,7 +210,18 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
 .stApp .st-key-assessment_options .stButton button p{font-size:1rem!important;text-align:left!important;line-height:1.45!important;white-space:normal!important;}
 .stApp [data-testid="stSidebar"] .stButton button[kind^="primary"] :is(p,[data-testid="stMarkdownContainer"]){color:#FFFFFF!important;}
 .stApp [data-testid="stSidebar"] .stButton button[kind^="secondary"] :is(p,[data-testid="stMarkdownContainer"]){color:var(--cc-fg)!important;}
-.stApp :is([data-testid="stSidebar"],[data-testid="stMain"]) :is(.stButton,.stDownloadButton,.stFormSubmitButton) button span[data-has-shortcut]{gap:7px!important;min-width:0!important;}
+/* Native Streamlit buttons wrap their icon and label in an inline span.
+   Make that span an explicit flex row so the spacing is real, not inherited. */
+.stApp :is([data-testid="stSidebar"],[data-testid="stMain"]) :is(.stButton,.stDownloadButton,.stFormSubmitButton) button span[data-has-shortcut]:has([data-testid="stIconMaterial"]){
+    display:inline-flex!important;align-items:center!important;flex-direction:row!important;gap:12px!important;min-width:0!important;max-width:100%!important;
+}
+.stApp :is([data-testid="stSidebar"],[data-testid="stMain"]) :is(.stButton,.stDownloadButton,.stFormSubmitButton) button span[data-has-shortcut] > span:has(> [data-testid="stIconMaterial"]){
+    display:inline-flex!important;align-items:center!important;justify-content:center!important;
+    width:30px!important;min-width:30px!important;height:30px!important;flex:0 0 30px!important;
+}
+.stApp [data-testid="stSidebar"] .stButton button span[data-has-shortcut] > span:has(> [data-testid="stIconMaterial"]){
+    width:28px!important;min-width:28px!important;height:28px!important;flex:0 0 28px!important;
+}
 .stApp :is([data-testid="stSidebar"],[data-testid="stMain"]) :is(.stButton,.stDownloadButton,.stFormSubmitButton) button .stMarkdownEllipsis{white-space:normal!important;overflow-wrap:anywhere!important;}
 .stApp :is([data-testid="stSegmentedControl"],[data-testid="stButtonGroup"],[data-baseweb="button-group"]) button,
 .stApp button[kind^="segmented"],.stApp button[kind^="pills"]{

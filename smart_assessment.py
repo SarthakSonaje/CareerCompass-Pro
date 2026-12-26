@@ -208,7 +208,7 @@ def _render_test(draft):
                       type="primary" if attempt["selected"]==SKIP else "secondary",
                       on_click=_select_answer,args=(SKIP,),use_container_width=True)
         a,b=st.columns([3,1])
-        a.button("View skill result" if count==QUESTIONS_PER_SKILL-1 else "Next question →",
+        a.button("View skill result" if count==QUESTIONS_PER_SKILL-1 else "Next question",
                  type="primary",key="_cc_next",on_click=_submit_answer,
                  disabled=attempt["selected"] is None,use_container_width=True)
         b.button("Skip entire skill",key="_cc_skip_skill",icon=":material/skip_next:",on_click=_skip_skill,use_container_width=True)
@@ -325,7 +325,7 @@ def render_assessment(save_callback):
             st.subheader("Get help with the skills you are unsure about")
             st.write("Take individual four-question checks or test all unrated skills. Questions adapt to your answers, and you can accept or adjust the estimates.")
             if rated<len(SKILLS):
-                st.button(f"Test all {len(SKILLS)-rated} unrated skills →",type="primary",key="_cc_guided_all",icon=":material/quiz:",
+                st.button(f"Test all {len(SKILLS)-rated} unrated skills",type="primary",key="_cc_guided_all",icon=":material/quiz:",
                           on_click=_start,args=([s for s in SKILLS if draft["ratings"][s] is None],"Guided assessment"),disabled=active is not None)
             else:
                 st.success("All skills have ratings. You can still retake any individual check.")
@@ -333,7 +333,7 @@ def render_assessment(save_callback):
             st.subheader("Complete adaptive skill assessment")
             st.write(f"Explore all {len(SKILLS)} skills with {len(SKILLS)*QUESTIONS_PER_SKILL} short questions. You can pause, resume, skip unfamiliar skills and review each suggested rating.")
             st.caption("Allow around 30–45 minutes or longer, depending on your pace. No time limit.")
-            st.button("Start complete assessment →",type="primary",key="_cc_full_start",icon=":material/assignment:",
+            st.button("Start complete assessment",type="primary",key="_cc_full_start",icon=":material/assignment:",
                       on_click=_start,args=(SKILLS,"Complete assessment"),disabled=active is not None)
     _review_ratings(draft,mode!="Self-assessment",active is None)
     with st.container(border=True,key="card_assessment_save"):
@@ -343,7 +343,7 @@ def render_assessment(save_callback):
         elif rated < 8:
             st.info("You have rated relatively few skills. Results will be especially tentative; assess more skills for broader coverage.")
         st.caption("Unknown skills are excluded from personalized KNN distance calculations. The existing learning-gap tools use a clearly marked neutral placeholder for unassessed skills. No quiz rating is a professional qualification.")
-        st.button("Save assessment and view my results →",type="primary",key="_cc_save_profile",icon=":material/check_circle:",
+        st.button("Save assessment and view my results",type="primary",key="_cc_save_profile",icon=":material/check_circle:",
                   disabled=rated==0,on_click=save_callback,args=(draft,))
         if rated or draft["evidence"]:
             st.download_button("Download skill assessment PDF",
