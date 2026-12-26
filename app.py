@@ -8,7 +8,7 @@ from careers import SKILLS, PROFILES, FIELDS
 from upgrade import EXAMPLES, RESOURCES, QUESTIONS, blended, compare_models
 from report_pdf import make_pdf
 from career_details import DETAILS
-from flexible_roadmap import build_plan, plan_pdf
+from flexible_roadmap import build_plan, plan_pdf, tracks_for, related_languages
 from skill_guidance import guidance, priority_label
 BASE=Path(__file__).resolve().parent
 LABELS=sorted(PROFILES)
@@ -459,34 +459,48 @@ def main():
             months=st.slider('Number of months',3,48,12,key='custom_plan_months') if duration=='Custom duration' else {'3 months':3,'6 months':6,'1 year':12,'2 years':24,'3 years':36,'4 years':48}[duration]
             days=round(months*365/12) if months!=3 else 90
             st.caption('Choose a pace that fits your schedule. Longer plans add practice and review, not formal qualifications. Maximum: 48 months.')
-        weeks=build_plan(c,priority,DETAILS[c][3],days)
+        paths=tracks_for(c)
+        with st.container(border=True,key="card_section_roadmap_languages"):
+            st.subheader('Choose your learning path')
+            selected_name=st.selectbox('Specialization / technology stack', [t.name for t in paths],key=f'road_track_{c}')
+            chosen=next(t for t in paths if t.name==selected_name)
+            st.write('**Languages in this path:** '+(', '.join(chosen.languages) or 'Programming is not required for this path.'))
+            other=[lang for lang in related_languages(c) if lang not in chosen.languages]
+            if other:
+                st.write('**Other relevant languages to explore:** '+', '.join(other))
+            st.write('**Tools and technologies:** '+chosen.tools)
+            st.write('**Project goal:** '+chosen.project)
+            st.caption(chosen.outcome+' Choose one path at a time; you can explore the alternatives later.')
+        weeks=build_plan(c,priority,chosen.project,days,selected_track=chosen)
         progress=st.session_state.setdefault('daily_plan_progress',{})
-        done=progress.setdefault((c,months),set()) if months!=3 else progress.setdefault(c,set())
+        done=progress.setdefault((c,selected_name,months),set())
         with st.container(border=True,key="card_section_3"):
             st.markdown(f'<span class="cc-label cc-plan">{months}-MONTH PLAN</span>', unsafe_allow_html=True)
             st.subheader(c)
             a,b,d=st.columns(3)
             a.metric('Days completed',f'{len(done)}/{days}'); b.metric('Days remaining',days-len(done)); d.metric('Study hours planned',f'{days*minutes/60:g}')
             st.progress(len(done)/days)
-            st.write('Priority skills: '+(', '.join(priority) or 'Core skill review'))
+            st.write('**Learning focus:** '+(', '.join(chosen.languages) or chosen.name))
+            if priority:
+                st.caption('Assessment skill gaps (from the original skill questionnaire): '+', '.join(priority)+'. These are separate from the technology stack you selected.')
             st.caption('Progress is saved for this session only. Suggested learning activities are not a professional qualification.')
-        if st.button('Prepare learning plan PDF',key=f'prepare_{c}_{months}'):
-            st.session_state['prepared_roadmap']=(c,months,minutes,frozenset(done),plan_pdf(c,weeks,done,minutes))
+        if st.button('Prepare learning plan PDF',key=f'prepare_{c}_{selected_name}_{months}'):
+            st.session_state['prepared_roadmap']=(c,selected_name,months,minutes,frozenset(done),plan_pdf(c,weeks,done,minutes,selected_track=chosen))
         prepared=st.session_state.get('prepared_roadmap')
-        if prepared and prepared[:4]==(c,months,minutes,frozenset(done)):
-            st.download_button('Download / print learning plan (PDF)',prepared[4],file_name=f'CareerCompass_{months}_month_plan.pdf',mime='application/pdf',type='primary')
+        if prepared and prepared[:5]==(c,selected_name,months,minutes,frozenset(done)):
+            st.download_button('Download / print learning plan (PDF)',prepared[5],file_name=f'CareerCompass_{c.replace(chr(32),chr(95)).replace(chr(47),chr(45))}_{months}_month_plan.pdf',mime='application/pdf',type='primary')
         st.caption('Open the downloaded PDF and press Ctrl+P to print.')
         blocks=list(range(0,len(weeks),4))
-        start=st.selectbox('Choose learning weeks',blocks,format_func=lambda n:f'Weeks {n+1}–{min(n+4,len(weeks))}',key=f'plan_block_{c}_{months}')
+        start=st.selectbox('Choose learning weeks',blocks,format_func=lambda n:f'Weeks {n+1}–{min(n+4,len(weeks))}',key=f'plan_block_{c}_{selected_name}_{months}')
         end=min(start+4,len(weeks))
         for i in range(start,end):
             topic,tasks=weeks[i]; count=sum(i*7+j+1 in done for j in range(len(tasks)))
             with st.expander(f'Week {i+1} | {topic} | {count}/{len(tasks)} completed',expanded=i==start):
                 name,url=RESOURCES[FIELDS[c]]
                 st.markdown(f'Learning resource directory: [{name}]({url}) — search for {topic}.')
-                st.write('Weekly assignment: produce a small artifact demonstrating '+topic+'.')
+                st.write('**Weekly assignment:** '+tasks[min(4,len(tasks)-1)])
                 for j,task in enumerate(tasks):
-                    day=i*7+j+1; key=f'daily_{c}_{months}_{day}'
+                    day=i*7+j+1; key=f'daily_{c}_{selected_name}_{months}_{day}'
                     def update_day(day=day,key=key,done=done):
                         if st.session_state[key]: done.add(day)
                         else: done.discard(day)
