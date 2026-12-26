@@ -10,6 +10,7 @@ from report_pdf import make_pdf
 from career_details import DETAILS
 from flexible_roadmap import build_plan, plan_pdf, tracks_for, related_languages
 from skill_guidance import guidance, priority_label
+from meridian_theme import NAV_ICONS, BRAND_HTML, HERO_PREVIEW, theme_css, themed_bar_chart
 BASE=Path(__file__).resolve().parent
 LABELS=sorted(PROFILES)
 
@@ -122,204 +123,15 @@ def main():
     st.session_state.setdefault('nav_group','Home')
     if st.session_state.nav_group not in PAGES:
         st.session_state.nav_group = 'Home'
-    st.sidebar.title('🧭 CareerCompass')
-    st.sidebar.divider()
+    st.sidebar.markdown(BRAND_HTML,unsafe_allow_html=True)
     group=st.session_state.nav_group
     for name in PAGES:
-        st.sidebar.button(name, key='nav_button_'+name, type='primary' if name==group else 'secondary', use_container_width=True, on_click=navigate,args=(name,))
-    st.sidebar.divider()
+        st.sidebar.button(name, key='nav_button_'+name, icon=NAV_ICONS[name], type='primary' if name==group else 'secondary', use_container_width=True, on_click=navigate,args=(name,))
     if st.session_state.history:
         st.sidebar.success('Assessment complete')
     with st.container(key='theme_dock'):
-        theme=st.segmented_control('Appearance',['Dark','Light'],default='Light',key='theme_choice',label_visibility='collapsed') or 'Light'
-    bg,panel,fg,accent,muted,border = {'Dark':('#101827','#19263a','#edf4ff','#2563eb','#b6c6dc','#34465e'),'Light':('#f8fbff','#ffffff','#243b53','#3478d4','#52677f','#dbe7f3')}[theme]
-    soft = '#e8f1ff' if theme == 'Light' else '#24364e'
-    st.markdown(f'''<style>
-    :root {{color-scheme:{theme.lower()};}}
-    .stApp, [data-testid="stAppViewContainer"] {{background:{bg};color:{fg};}}
-    [data-testid="stSidebar"], [data-testid="stHeader"] {{background:{panel};color:{fg};}}
-    [data-testid="stVerticalBlockBorderWrapper"], [data-testid="stExpander"] details {{background:{panel};border:1px solid {border};border-radius:16px;}}
-    .stApp h1,.stApp h2,.stApp h3,.stApp p,.stApp label,.stApp [data-testid="stMetricValue"],.stApp summary {{color:{fg};}}
-    .stApp [data-testid="stCaptionContainer"] p {{color:{muted};}}
-    .stApp button[kind="secondary"], .stApp button[kind="secondaryFormSubmit"], .stApp button[kind="secondaryDownload"] {{background:{panel};color:{fg};border:1px solid {border};border-radius:10px;}}
-    .stApp button[kind="primary"], .stApp button[kind="primaryFormSubmit"], .stApp button[kind="primaryDownload"] {{background:{accent};color:white;border:1px solid {accent};border-radius:10px;}}
-    .stApp button[kind^="primary"] p {{color:white;}}
-    .stApp button[kind^="secondary"] p {{color:{fg};}}
-    .stApp [data-baseweb="input"], .stApp [data-baseweb="select"] > div, .stApp [data-baseweb="textarea"] {{background:{panel};color:{fg};border-color:{border};}}
-    .stApp input {{color:{fg};}}
-    /* Preserve Streamlit's native sidebar open/close controls. */
-    [data-testid="stToolbarActions"], [data-testid="stDecoration"], #MainMenu, footer {{visibility:hidden;}}
-    [data-testid="stSidebarCollapsedControl"], [data-testid="stSidebarCollapseButton"], [data-testid="collapsedControl"] {{visibility:visible !important; color:{fg} !important;}}
-    [data-testid="stSidebarCollapsedControl"] button, [data-testid="stSidebarCollapseButton"] button, [data-testid="collapsedControl"] button {{color:{fg} !important; background:{panel} !important; border:1px solid {border};}}
-    [data-testid="stHeader"] {{z-index:100;}}
-    .st-key-theme_dock {{position:fixed;top:0.55rem;right:1rem;z-index:1000;width:max-content;max-width:calc(100vw - 5rem);padding:0.2rem 0.4rem;background:{panel};border:1px solid {border};border-radius:12px;}}
-    .st-key-theme_dock [data-testid="stSegmentedControl"] {{margin:0;}}
-    [data-testid="stAppViewerBadge"], [data-testid="stAppViewerBadgeContainer"], .viewerBadge_container__r5tak, [class*="viewerBadge_container"], [class*="viewerBadge_link"], [data-testid="stManageAppButton"] {{display:none !important;}}
-    .stHorizontalBlock {{align-items:center;}}
-    [class*="st-key-card_"] {{width:100%;}}
-    @media(max-width:640px) {{.st-key-theme_dock {{right:0.5rem;}}}}
-    [data-testid="stSidebar"] button {{text-align:left;min-height:46px;}}
-    [data-testid="stSidebar"] button > div {{justify-content:flex-start;}}
-    .stApp [data-testid="stSegmentedControl"] button {{background:{panel};color:{fg};border-color:{border};}}
-    .stApp [data-testid="stSegmentedControl"] button[aria-pressed="true"] {{background:{accent};color:white;}}
-    .stApp [data-testid="stSegmentedControl"] button[aria-pressed="true"] p {{color:white;}}
-    .block-container {{max-width:1120px;padding-top:4.2rem;padding-bottom:2rem;}}
-
-    /* Override native widget surfaces as well as their nested BaseWeb elements. */
-    .stApp [data-baseweb="input"], .stApp [data-baseweb="input"] > div,
-    .stApp [data-baseweb="base-input"], .stApp [data-baseweb="base-input"] > div,
-    .stApp [data-baseweb="textarea"], .stApp [data-baseweb="textarea"] > div,
-    .stApp [data-baseweb="select"] > div, .stApp [data-baseweb="select"] > div > div,
-    .stApp input:not([type="checkbox"]):not([type="radio"]), .stApp textarea,
-    [data-baseweb="popover"] [role="listbox"], [data-baseweb="menu"],
-    [data-baseweb="popover"] [role="option"] {{background-color:{panel} !important;color:{fg} !important;border-color:{border} !important;}}
-    .stApp [data-baseweb="select"] svg, .stApp [data-baseweb="input"] svg {{color:{fg} !important;fill:currentColor !important;}}
-    .stApp input::placeholder,.stApp textarea::placeholder {{color:{muted} !important;opacity:1;}}
-    [data-baseweb="popover"] [role="option"]:hover, [data-baseweb="popover"] [aria-selected="true"] {{background-color:{soft} !important;color:{fg} !important;}}
-    .stApp [data-testid="stSegmentedControl"] button, .stApp [data-baseweb="button-group"] button,
-    .stApp button[kind*="segmented"], .stApp button[kind*="Segmented"] {{background:{panel} !important;color:{fg} !important;border-color:{border} !important;}}
-    .stApp [data-testid="stSegmentedControl"] button[aria-pressed="true"], .stApp [data-baseweb="button-group"] button[aria-pressed="true"], .stApp button[kind*="Active"][kind*="segmented"] {{background:{accent} !important;color:white !important;}}
-    .stApp [data-testid="stSegmentedControl"] button p, .stApp [data-baseweb="button-group"] button p {{color:inherit !important;}}
-    .stApp [data-testid="stAlert"], .stApp [data-testid="stAlert"] [data-baseweb="notification"], .stApp [data-testid="stAlert"] [role="alert"] {{background:{soft} !important;color:{fg} !important;border-radius:10px;}}
-    .stApp [data-testid="stAlert"] p, .stApp [data-testid="stAlert"] svg {{color:{fg} !important;}}
-    .stApp [data-testid="stBadge"], .stApp [data-testid="stBadge"] > span {{background:{soft} !important;color:{fg} !important;}}
-    .stApp [data-testid="stProgress"] [role="progressbar"] > div {{background-color:{border} !important;}}
-    .stApp [data-testid="stProgress"] [role="progressbar"] > div > div {{background-color:{accent} !important;}}
-    .stApp [data-testid="stCheckbox"] label > span:first-child {{background-color:{panel};border-color:{muted};}}
-    .stApp [data-testid="stCheckbox"] label:has(input:checked) > span:first-child {{background-color:{accent};}}
-    .stApp [data-testid="stSidebarCollapseButton"] svg, .stApp [data-testid="stSidebarCollapsedControl"] svg, [data-testid="stSidebarCollapsedControl"] svg {{color:{fg} !important;fill:currentColor !important;}}
-    [data-testid="stAppViewerBadge"], [data-testid="stAppViewerBadgeContainer"], [data-testid="stManageAppButton"], [data-testid="stManageApp"], [class*="viewerBadge"], [class*="manageApp"], button[aria-label="Manage app"], button[title="Manage app"] {{display:none !important;}}
-
-    [class*="viewerBadge"], [class*="ViewerBadge"], [data-testid*="ViewerBadge"], [data-testid*="viewerBadge"], [class*="profileBadge"], [data-testid="stAppCreatorBadge"] {{display:none !important;visibility:hidden !important;}}
-    [data-testid="stApp"], .stApp {{ --background-color:{bg}; --secondary-background-color:{panel}; --text-color:{fg}; --primary-color:{accent}; }}
-    [data-baseweb="select"] > div, [data-baseweb="select"] > div > div, [data-baseweb="select"] > div > div > div, [data-baseweb="input"], [data-baseweb="base-input"] {{background:{panel} !important; color:{fg} !important; border-color:{border} !important;}}
-    [data-baseweb="select"] svg {{background:transparent !important;color:{fg} !important;}}
-    [data-testid="stExpander"] summary, [data-testid="stExpander"] summary > div, [data-testid="stExpander"] summary:hover {{background:{panel} !important;color:{fg} !important;}}
-    [data-testid="stAlert"] div, [data-testid="stAlertContainer"], [data-testid="stAlertContainer"] div {{background:{soft} !important;color:{fg} !important;}}
-    [data-testid="stSegmentedControl"] button, [data-testid="stButtonGroup"] button, button[kind^="segmented"], button[kind^="pills"] {{background:{panel} !important;color:{fg} !important;border-color:{border} !important;}}
-    [data-testid="stButtonGroup"] button[aria-pressed="true"], button[kind="segmented_controlActive"], button[kind="pillsActive"] {{background:{accent} !important;color:white !important;}}
-    [data-testid="stButtonGroup"] button p {{color:inherit !important;}}
-    [data-testid="stSidebarCollapseButton"] button, [data-testid="stSidebarCollapsedControl"] button {{color:{fg} !important;}}
-    [data-baseweb="tag"] {{background:{soft} !important;color:{fg} !important;}}
-
-    /* Consistent contrast for both themes, including nested widget surfaces. */
-    .stApp [data-testid="stCaptionContainer"], .stApp [data-testid="stCaptionContainer"] * {{color:{muted} !important;opacity:1 !important;}}
-    .stApp [data-testid="stVerticalBlockBorderWrapper"], .stApp [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] [data-testid="stBadge"]) {{border-color:{border};}}
-    .stApp [data-testid="stVerticalBlockBorderWrapper"] {{background:{panel} !important;box-shadow:0 3px 14px #14243a0c;}}
-    .stApp [data-baseweb="select"] div {{background-color:{panel} !important;color:{fg} !important;}}
-    .stApp [data-baseweb="select"] svg {{color:{accent} !important;fill:currentColor !important;}}
-    .stApp [data-testid="stBadge"], .stApp [data-testid="stBadge"] * {{background:{soft} !important;color:{fg} !important;opacity:1 !important;}}
-    .cc-label {{display:inline-block;padding:0.38rem 0.8rem;border-radius:999px;font-size:0.78rem;font-weight:700;letter-spacing:0.035em;background:{soft};color:{fg} !important;border:1px solid {border};}}
-    .cc-direction {{display:inline-block;background:{accent};color:#ffffff !important;font-size:0.85rem;font-weight:750;letter-spacing:0.08em;padding:0.65rem 1rem;border-radius:10px;box-shadow:0 4px 12px #2563eb30;margin-bottom:0.5rem;}}
-    .stApp button[kind^="secondary"] {{background:{panel} !important;color:{fg} !important;border:1px solid {border} !important;}}
-    .stApp button[kind^="secondary"]:hover {{background:{soft} !important;border-color:{accent} !important;}}
-    [data-testid="stSidebarCollapseButton"], [data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"] {{color:{fg} !important;opacity:1 !important;}}
-    [data-testid="stSidebarCollapseButton"] *, [data-testid="stSidebarCollapsedControl"] *, [data-testid="collapsedControl"] * {{color:{fg} !important;opacity:1 !important;}}
-    [data-testid="stSidebarCollapseButton"] svg, [data-testid="stSidebarCollapsedControl"] svg, [data-testid="collapsedControl"] svg {{fill:currentColor !important;}}
-    </style>''',unsafe_allow_html=True)
-    if theme == 'Light':
-        st.markdown("""<style>
-        :root, .stApp, [data-testid="stApp"] {color-scheme:light; --background-color:#f8fbff; --secondary-background-color:#ffffff; --text-color:#243b53; --primary-color:#3478d4;}
-        [data-testid="stSidebar"] {background:#f0f6ff !important;}
-        [data-testid="stHeader"] {background:#f8fbff !important;}
-        .stApp [data-baseweb="select"], .stApp [data-baseweb="select"] *, .stApp [data-baseweb="input"] *, .stApp [data-baseweb="base-input"] *, .stApp [data-baseweb="textarea"] * {background-color:#ffffff !important;color:#243b53 !important;border-color:#dbe7f3 !important;}
-        .stApp [data-baseweb="select"] svg {color:#3478d4 !important;fill:currentColor !important;}
-        [data-baseweb="popover"], [data-baseweb="popover"] [role="listbox"], [data-baseweb="menu"], [data-baseweb="menu"] *, [role="option"] {background-color:#ffffff !important;color:#243b53 !important;}
-        [role="option"]:hover, [role="option"][aria-selected="true"] {background:#e8f1ff !important;}
-        .stApp [data-testid="stBadge"], .stApp [data-testid="stBadge"] *, .stApp span[data-baseweb="tag"] {background:#e8f1ff !important;color:#245da8 !important;}
-        .stApp [data-testid="stVerticalBlockBorderWrapper"], .stApp [data-testid="stVerticalBlockBorderWrapper"] > div, .stApp [data-testid="stExpander"] details, .stApp [data-testid="stForm"] {background:#ffffff !important;border-color:#dbe7f3 !important;}
-        /* Light-mode cards: support both current and older Streamlit container DOMs. */
-        .stApp [data-testid="stVerticalBlockBorderWrapper"],
-        .stApp [data-testid="stVerticalBlock"][style*="border"],
-        .stApp [class*="st-key-card_"],
-        .stApp [class*="st-key-cc_development_"] {
-            background:#ffffff !important; border:1px solid #cbdcf0 !important;
-            border-radius:16px !important; padding:1rem 1.2rem !important;
-            box-shadow:0 3px 12px rgba(60,100,150,.08) !important;
-            box-sizing:border-box;
-        }
-        .stApp [class*="st-key-cc_development_"] {
-            background:#f0f7ff !important; border:1px solid #bfd6f1 !important;
-            border-left:4px solid #83b5ed !important;
-        }
-        .stApp [class*="st-key-cc_development_"] [data-testid="stCaptionContainer"] p {
-            color:#35649a !important;font-weight:600;
-        }
-        .stApp [data-testid="stTable"] th {background:#eaf3ff !important;color:#243b53 !important;}
-        .stApp [data-testid="stTable"] td {background:#ffffff !important;color:#243b53 !important;border-color:#dbe7f3 !important;}
-        .stApp [data-testid="stMetric"] {background:#f0f6ff;border-radius:12px;padding:12px;}
-        .stApp .cc-label.cc-top {background:#dcfce7 !important;color:#166534 !important;border:1px solid #bbf7d0 !important;}
-        .stApp .cc-label.cc-option {background:#ede9fe !important;color:#5b21b6 !important;border:1px solid #ddd6fe !important;}
-        .stApp .cc-label.cc-plan {background:#e0f2fe !important;color:#075985 !important;border:1px solid #bae6fd !important;}
-        .stApp .cc-direction {background:#e4efff !important;color:#245da8 !important;box-shadow:none;letter-spacing:.02em;text-transform:none;}
-        .stApp button[kind^="primary"] {background:#3478d4 !important;border-color:#3478d4 !important;color:white !important;}
-        .stApp button[kind^="primary"]:hover {background:#2868bd !important;}
-        .stApp [data-testid="stButtonGroup"] button[aria-pressed="true"], .stApp button[kind="segmented_controlActive"], .stApp button[kind="pillsActive"] {background:#e0edff !important;color:#245da8 !important;border-color:#a9c9f5 !important;}
-        .stApp [data-testid="stButtonGroup"] button[aria-pressed="true"] p {color:#245da8 !important;}
-
-        /* Shared card system for every page, including native forms and expanders. */
-        .stApp [class*="st-key-card_"], .stApp [class*="st-key-cc_development_"] {
-            background:#ffffff !important; border:1px solid #c4d8ee !important;
-            border-radius:16px !important; padding:1rem 1.25rem !important;
-            box-shadow:0 3px 12px rgba(60,100,150,.08) !important;
-        }
-        .stApp [class*="st-key-card_group_"], .stApp [class*="st-key-cc_development_"] {background:#f0f7ff !important;}
-        .stApp [data-testid="stExpander"] details, .stApp [data-testid="stForm"] {
-            background:#ffffff !important; border:1px solid #c4d8ee !important;
-            border-radius:14px !important; box-shadow:0 3px 10px rgba(60,100,150,.07) !important;
-        }
-        .stApp [data-testid="stExpander"] summary, .stApp [data-testid="stExpander"] summary > div {background:#edf5ff !important; color:#243b53 !important; border-radius:12px !important;}
-        .stApp [data-testid="stMetric"] {background:#eef6ff !important; border:1px solid #d1e2f5 !important; border-radius:12px !important; padding:12px !important;}
-        .stApp [data-testid="stTable"], .stApp [data-testid="stDataFrame"], .stApp [data-testid="stVegaLiteChart"], .stApp [data-testid="stArrowVegaLiteChart"] {background:#ffffff !important; border:1px solid #d1e2f5 !important; border-radius:12px !important; padding:8px !important; box-sizing:border-box;}
-
-        /* Global light-mode form controls, including BaseWeb end adornments. */
-        .stApp :is([data-baseweb="select"], [data-baseweb="input"], [data-baseweb="base-input"], [data-baseweb="textarea"]) {
-            background:#ffffff !important; border-color:#a9c9e9 !important; box-shadow:none !important;
-        }
-        .stApp :is([data-baseweb="select"] > div, [data-baseweb="input"], [data-baseweb="textarea"], [data-baseweb="base-input"]) {
-            border:1px solid #a9c9e9 !important; border-radius:10px !important; overflow:hidden;
-        }
-        .stApp :is([data-baseweb="select"], [data-baseweb="input"], [data-baseweb="base-input"], [data-baseweb="textarea"]) * {
-            background:#ffffff !important; border-color:#a9c9e9 !important; box-shadow:none !important; color:#243b53 !important;
-        }
-        .stApp [data-baseweb="select"] > div > div:last-child,
-        .stApp [data-baseweb="select"] [data-baseweb="icon"],
-        .stApp [data-baseweb="select"] button,
-        .stApp [data-baseweb="select"] [role="button"],
-        .stApp [data-baseweb="input"] button,
-        .stApp [data-baseweb="base-input"] button,
-        .stApp [data-testid="stNumberInput"] button {
-            background:#e3f0ff !important; color:#2865a5 !important; border-color:#a9c9e9 !important;
-        }
-        .stApp [data-baseweb="select"] svg, .stApp [data-baseweb="input"] svg {
-            background:transparent !important; color:#2865a5 !important; fill:currentColor !important;
-        }
-        .stApp :is([data-baseweb="select"] > div, [data-baseweb="input"], [data-baseweb="textarea"]):focus-within {
-            border-color:#679edb !important; box-shadow:0 0 0 3px #dcecff !important;
-        }
-        .stApp [data-baseweb="tag"], .stApp [data-baseweb="tag"] * {background:#e3f0ff !important;color:#2865a5 !important;}
-        [data-baseweb="popover"], [data-baseweb="popover"] > div, [data-baseweb="menu"], [role="listbox"] {
-            background:#ffffff !important; border-color:#a9c9e9 !important; color:#243b53 !important;
-        }
-        [role="option"]:hover, [role="option"][aria-selected="true"], [role="option"]:focus {background:#e3f0ff !important;color:#243b53 !important;}
-        .stApp [data-testid="stTooltipIcon"] svg {color:#527aa5 !important;fill:currentColor !important;}
-        /* Final light control override: paint the actual BaseWeb control and end adornment. */
-        html body [data-testid="stSelectbox"] [data-baseweb="select"] > div,
-        html body [data-testid="stMultiSelect"] [data-baseweb="select"] > div {
-            background: #ffffff !important; border: 1px solid #a8c9ed !important;
-            outline: none !important; box-shadow: none !important; border-radius: 10px !important;
-        }
-        html body [data-baseweb="select"] > div > div:last-child,
-        html body [data-baseweb="select"] > div > div:last-child > div,
-        html body [data-baseweb="select"] > div > div:last-child > span {
-            background: #e5f1ff !important; color: #2865a5 !important;
-            border-color: #a8c9ed !important; box-shadow: none !important;
-        }
-        html body [data-baseweb="select"] > div:focus-within {
-            border: 1px solid #79a9df !important; box-shadow: 0 0 0 2px #dcecff !important;
-        }
-        html body [data-baseweb="select"] svg {background:transparent !important; color:#2865a5 !important; fill:currentColor !important;}
-        </style>""",unsafe_allow_html=True)
+        theme=st.segmented_control('Appearance',['Light','Dark'],default='Light',key='theme_choice',label_visibility='collapsed') or 'Light'
+    st.markdown(theme_css(theme, include_hero=group=='Home'),unsafe_allow_html=True)
     k, weighted = 25, True
     x=st.session_state.skills; ranked=predict(x,train,k,weighted); best=ranked[0][0]
     if len(PAGES[group])>1:
@@ -332,23 +144,26 @@ def main():
             st.info('You are viewing example ratings. Complete your assessment for personalized results.')
             st.button('Complete my assessment',on_click=navigate,args=('My assessment',),key='assessment_prompt')
     if page=='Mission control':
-        with st.container(border=True,key="card_section_1"):
-            st.markdown('<span class="cc-direction">Find your direction</span>', unsafe_allow_html=True)
-            st.title('Discover your potential. Design your future.')
-            st.write('Explore what different careers actually involve, discover your strengths and turn your next step into a practical learning plan.')
-            left,right=st.columns(2)
-            left.button('Start my career journey →',type='primary',on_click=navigate,args=('My assessment',),use_container_width=True)
-            right.button('Explore career opportunities →',on_click=navigate,args=('Explore careers',),use_container_width=True)
-        st.divider()
-        st.subheader('How it works')
-        for num,title,desc in [(1,'Assess your skills','Rate your skills at your own pace.'),(2,'Discover careers','Explore your top matches and the reasons behind them.'),(3,'Build your plan','Identify skill gaps and follow a learning roadmap.')]:
-            with st.container(border=True,key=f"card_step_{num}"):
-                text_col, action_col = st.columns([3, 1], vertical_alignment="center")
-                with text_col:
-                    st.caption(f'STEP {num:02}'); st.subheader(title); st.write(desc)
-                with action_col:
-                    st.button(['Start assessment','Explore results','Open learning plan'][num-1],key=f'home_step_{num}',on_click=navigate,args=(['My assessment','My results','My learning plan'][num-1],),use_container_width=True)
-        st.divider()
+        with st.container(key="meridian_hero"):
+            if (BASE/'meridian_hero.png').is_file():
+                with st.container(key="meridian_photo"):
+                    st.image(str(BASE/'meridian_hero.png'),use_container_width=True)
+            text_col, illustration_col=st.columns([1.6,1],vertical_alignment="center")
+            with text_col:
+                st.markdown('<h1 class="meridian-headline">Find work that<br>feels right for you.</h1><p class="meridian-subtitle">Turn your skills and interests into a career direction.</p>',unsafe_allow_html=True)
+                st.button('Find my career →',type='primary',key='meridian_start',on_click=navigate,args=('My assessment',))
+            with illustration_col:
+                st.markdown(HERO_PREVIEW,unsafe_allow_html=True)
+        cards=[
+            ('◎','Discover your strengths','Understand your skills, interests and work style.','Assess my skills','My assessment'),
+            ('◇','Explore meaningful careers','Find career paths that fit your unique profile and goals.','Explore careers','Explore careers'),
+            ('▤','Plan your learning journey','Build a personalized plan to develop the skills you need.','Open learning plan','My learning plan'),
+        ]
+        for i,(col,(symbol,title,description,button,target)) in enumerate(zip(st.columns(3),cards)):
+            with col:
+                with st.container(key=f"meridian_action_{i}"):
+                    st.markdown(f'<div class="meridian-action-copy"><span class="meridian-action-icon" aria-hidden="true">{symbol}</span><h3 class="meridian-action-title">{title}</h3><p class="meridian-action-desc">{description}</p></div>',unsafe_allow_html=True)
+                    st.button(button,key=f'meridian_step_{i}',on_click=navigate,args=(target,),use_container_width=True)
         if st.session_state.history:
             st.subheader('Continue your journey')
             st.metric('Leading career suggestion',best)
@@ -421,12 +236,12 @@ def main():
             st.caption('The target comparison explains profile similarity, not causal feature importance.')
             st.subheader('Prediction evidence: closest training examples')
             nearest=sorted((sum((a-b)**2 for a,b in zip(x,v)),i,c) for i,(v,c) in enumerate(train))[:min(k,10)]
-            st.dataframe([{'Training row':i+1,'Career':c,'Euclidean distance':round(math.sqrt(d),3),'Vote weight':round(1/(1+math.sqrt(d)) if weighted else 1,3)} for d,i,c in nearest])
+            st.table([{'Training row':i+1,'Career':c,'Euclidean distance':round(math.sqrt(d),3),'Vote weight':round(1/(1+math.sqrt(d)) if weighted else 1,3)} for d,i,c in nearest])
 
     elif page=='Skill analytics':
         with st.container(border=True,key="card_group_2"):
             c=st.selectbox('Career target',LABELS,index=LABELS.index(best)); st.metric('Illustrative readiness index',f'{readiness(x,c):.0%}')
-            st.bar_chart([{'Skill':s,'Current':v,'Target':t} for s,v,t in zip(SKILLS,x,PROFILES[c][0])],x='Skill',y=['Current','Target'])
+            st.altair_chart(themed_bar_chart([{'Skill':s,'Current':v,'Target':t} for s,v,t in zip(SKILLS,x,PROFILES[c][0])],'Skill',['Current','Target'],theme),theme=None,use_container_width=True)
         development_section(x,c)
         with st.container(border=True,key="card_group_3"):
             st.subheader('Next milestones')
@@ -446,7 +261,7 @@ def main():
     elif page=='What-if simulator':
         with st.container(border=True,key="card_group_6"):
             cols=st.columns(2); changed=[cols[i%2].slider(s,0,10,x[i],key='sim_'+s) for i,s in enumerate(SKILLS)]
-            before=dict(ranked); after=dict(predict(changed,train,k,weighted)); st.bar_chart([{'Career':c,'Before':before.get(c,0),'After':after.get(c,0)} for c in LABELS],x='Career',y=['Before','After']); st.write('Simulated top career:',max(after,key=after.get)); st.caption('Simulation does not change your saved assessment.')
+            before=dict(ranked); after=dict(predict(changed,train,k,weighted)); st.altair_chart(themed_bar_chart([{'Career':c,'Before':before.get(c,0),'After':after.get(c,0)} for c in LABELS],'Career',['Before','After'],theme),theme=None,use_container_width=True); st.write('Simulated top career:',max(after,key=after.get)); st.caption('Simulation does not change your saved assessment.')
     elif page=='Development priorities':
         with st.container(border=True,key="card_group_7"):
             c=st.selectbox('Choose a target career',LABELS,index=LABELS.index(best))
@@ -580,7 +395,7 @@ def main():
                 with st.spinner('Training and evaluating models...'):
                     st.session_state['comparison']=compare_models(train,test)
             if 'comparison' in st.session_state:
-                st.dataframe(st.session_state['comparison'],hide_index=True)
+                st.table(st.session_state['comparison'])
                 st.caption('Same held-out synthetic test split; macro-averaged metrics. Benchmark KNN uses standard distance weights, unlike the app custom voting rule.')
             if st.button('Check model performance'):
                 with st.spinner('Evaluating example profiles...'):
@@ -620,7 +435,7 @@ def main():
             for i, entry in enumerate(history, 1):
                 career, vote = entry['Results'][0]
                 rows.append({'Assessment': i, 'Date and time': entry['Time'].replace('T', ' '), 'Top recommendation': career, 'Model support': f'{vote:.1%}'})
-            st.dataframe(rows, hide_index=True, use_container_width=True)
+            st.table(rows)
             with st.expander('View saved assessment details'):
                 choice = st.selectbox('Choose assessment', list(range(len(history))), format_func=lambda i: f'Assessment {i+1}')
                 entry = history[choice]
