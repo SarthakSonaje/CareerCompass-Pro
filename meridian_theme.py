@@ -14,6 +14,7 @@ PALETTES = {
         'hero':'#F0F9F7', 'glass':'rgba(255,255,255,.91)',
         'glass-border':'rgba(255,255,255,.93)', 'gold':'#996B40',
         'gold-soft':'#F7EBDD','chart2':'#CA976B',
+        'brand-upper':'#073B49', 'brand-lower':'#00A98E',
         'hero-overlay':'linear-gradient(90deg,#F0F9F7 0%,#F0F9F7 31%,rgba(240,249,247,.95) 40%,rgba(240,249,247,.74) 47%,rgba(240,249,247,.12) 65%,transparent 82%)',
         'mobile-overlay':'linear-gradient(90deg,rgba(240,249,247,.97) 0%,rgba(240,249,247,.91) 70%,rgba(240,249,247,.75) 100%)',
     },
@@ -26,6 +27,7 @@ PALETTES = {
         'hero':'#0D2630', 'glass':'rgba(22,51,60,.90)',
         'glass-border':'rgba(121,232,212,.27)', 'gold':'#F7D6A7',
         'gold-soft':'#514A3C','chart2':'#E2B67D',
+        'brand-upper':'#D3F9ED', 'brand-lower':'#48E9C3',
         'hero-overlay':'linear-gradient(90deg,#0D2630 0%,#0D2630 31%,rgba(13,38,48,.97) 40%,rgba(13,38,48,.84) 47%,rgba(13,38,48,.29) 66%,rgba(13,38,48,.07) 100%)',
         'mobile-overlay':'linear-gradient(90deg,rgba(13,38,48,.97) 0%,rgba(13,38,48,.93) 68%,rgba(13,38,48,.78) 100%)',
     },
@@ -41,7 +43,7 @@ NAV_ICONS = {
     'Career guidance': ':material/school:',
 }
 
-BRAND_HTML = '<div class="meridian-brand"><span class="meridian-brand-icon" aria-hidden="true"><span></span></span><span>CareerCompass</span></div>'
+BRAND_HTML = '<div class="meridian-brand"><span class="meridian-brand-icon" aria-hidden="true"></span><span class="meridian-brand-wordmark">CareerCompass</span></div>'
 
 HERO_PREVIEW = """
 <div class="meridian-preview-stack">
@@ -88,11 +90,15 @@ html, body, .stApp, [data-testid="stAppViewContainer"] {
 }
 [data-testid="stSidebar"]{border-right:1px solid var(--cc-border)!important;}
 [data-testid="stSidebar"] [data-testid="stSidebarContent"]{padding-top:.6rem}
-.meridian-brand {display:flex;align-items:center;gap:10px;margin:1rem 0 1.25rem;
-    color:var(--cc-fg);font-size:1.12rem;font-weight:780;letter-spacing:-.038em;white-space:nowrap;}
-.meridian-brand-icon{display:inline-grid;place-items:center;flex:none;width:33px;height:33px;
-    border:2px solid var(--cc-highlight);border-radius:50%;transform:rotate(32deg);position:relative}
-.meridian-brand-icon span{width:12px;height:38px;background:linear-gradient(to bottom,var(--cc-gold) 50%,var(--cc-highlight) 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+/* Signature concept 22: folded solid facets, diamond-shaped negative space. */
+.meridian-brand {display:flex;align-items:center;gap:11px;margin:1rem 0 1.25rem;
+    color:var(--cc-fg);white-space:nowrap;}
+.meridian-brand-wordmark{font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+    font-size:1.1rem;font-weight:700;letter-spacing:-.045em;line-height:1.2;}
+.meridian-brand-icon{display:inline-block;flex:none;width:36px;height:34px;position:relative;}
+.meridian-brand-icon::before,.meridian-brand-icon::after{content:"";position:absolute;inset:0;display:block;}
+.meridian-brand-icon::before{background:var(--cc-brand-upper);clip-path:polygon(0 33%,42% 0,75% 0,100% 24%,75% 44%,53% 22%,26% 52%,0 70%);}
+.meridian-brand-icon::after{background:var(--cc-brand-lower);clip-path:polygon(0 69%,26% 51%,53% 78%,75% 56%,100% 75%,75% 100%,41% 100%);}
  .stApp [data-testid="stSidebar"] .stButton button{
     min-height:47px!important;border:1px solid transparent!important;border-radius:10px!important;
     text-align:left!important;background:transparent!important;color:var(--cc-fg)!important;
